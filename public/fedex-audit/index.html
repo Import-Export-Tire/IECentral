@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#f2f2f7" />
+    <title>FedEx Invoice Audit</title>
+    <script>
+      (function () {
+        try {
+          var theme = localStorage.getItem("theme-v2") === "dark" ? "dark" : "light";
+          var appearance = localStorage.getItem("appearance") || "modern";
+          var html = document.documentElement;
+          html.classList.add(theme);
+          html.setAttribute("data-theme", theme);
+          if (/^(pipboy|amber|dracula|jmk)$/.test(appearance)) {
+            html.classList.add(appearance);
+            html.setAttribute("data-shell", appearance);
+          }
+        } catch (error) {}
+      })();
+    </script>
+    <link rel="icon" type="image/svg+xml" href="img/favicon.svg" />
+    <link rel="apple-touch-icon" href="img/favicon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="css/app.css?v=20261111c" />
+  </head>
+  <body>
+    <main class="shell">
+      <section class="page-hero">
+        <div class="page-hero-copy">
+          <h1>FedEx Invoice Audit</h1>
+          <p class="lede">
+            Drop a FedEx Billing CSV for any time frame. It flags oversize and
+            additional handling we can dispute. You still file those in FedEx.
+          </p>
+        </div>
+        <div class="page-actions">
+          <button class="header-upload" id="header-upload" type="button" hidden aria-label="Start over">
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+              <path
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.85"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="M12 16V5m0 0l-4 4m4-4l4 4M5 19h14"
+              />
+            </svg>
+          </button>
+          <button
+            class="btn-secondary compact"
+            id="exceptions-open"
+            type="button"
+            aria-haspopup="dialog"
+            aria-controls="exceptions-dialog"
+          >
+            Flags
+          </button>
+          <button
+            class="btn-secondary compact"
+            id="file-guide-open"
+            type="button"
+            aria-haspopup="dialog"
+            aria-controls="file-guide-dialog"
+          >
+            File
+          </button>
+        </div>
+      </section>
+
+      <div class="drops" id="drops">
+        <section id="drop" class="drop">
+          <div class="drop-stage">
+            <div class="drop-face is-drop" id="drop-face">
+              <span class="drop-step">1</span>
+              <h2>FedEx invoice</h2>
+              <p class="hint">Detailed billing CSV with tracking IDs, not the invoice list.</p>
+              <div class="drop-formats" aria-hidden="true">
+                <span>CSV</span>
+                <span>XLSX</span>
+                <span>XLS</span>
+              </div>
+              <button class="primary file-btn" id="browse" type="button">Choose files</button>
+              <p class="file-status" id="drop-status"></p>
+              <input
+                class="drop-file"
+                id="file-input"
+                type="file"
+                accept=".csv,.txt,.xlsx,.xls,.xml,text/csv"
+                multiple
+              />
+            </div>
+            <div class="drop-face is-loader" id="loader" aria-hidden="true">
+              <div class="tire-spin" aria-hidden="true">
+                <svg class="tire" viewBox="0 0 120 120">
+                  <defs>
+                    <radialGradient id="tire-rubber" cx="38%" cy="32%" r="70%">
+                      <stop offset="0%" stop-color="#4a4a4c" />
+                      <stop offset="42%" stop-color="#2c2c2e" />
+                      <stop offset="100%" stop-color="#111113" />
+                    </radialGradient>
+                  </defs>
+                  <circle cx="60" cy="60" r="57" fill="url(#tire-rubber)" />
+                  <circle
+                    cx="60"
+                    cy="60"
+                    r="53"
+                    fill="none"
+                    stroke="#0b0b0d"
+                    stroke-width="7"
+                    stroke-dasharray="5 6"
+                    stroke-linecap="butt"
+                  />
+                  <circle
+                    cx="60"
+                    cy="60"
+                    r="46"
+                    fill="none"
+                    stroke="#636366"
+                    stroke-width="2.4"
+                    stroke-dasharray="3 7"
+                  />
+                  <circle cx="60" cy="60" r="39" fill="#d8d8dc" />
+                  <circle cx="60" cy="60" r="34" fill="#c7c7cc" />
+                  <circle cx="60" cy="60" r="23" fill="var(--red)" />
+                  <circle cx="60" cy="60" r="8.5" fill="var(--bg)" />
+                  <circle cx="60" cy="37.5" r="3.4" fill="var(--bg)" />
+                  <circle cx="81.4" cy="53" r="3.4" fill="var(--bg)" />
+                  <circle cx="73.2" cy="78.2" r="3.4" fill="var(--bg)" />
+                  <circle cx="46.8" cy="78.2" r="3.4" fill="var(--bg)" />
+                  <circle cx="38.6" cy="53" r="3.4" fill="var(--bg)" />
+                </svg>
+              </div>
+              <p class="ca-loader-phase" id="loader-text">Finding fees to check</p>
+            </div>
+            <div class="drop-face is-math" id="math-face" aria-hidden="true">
+              <div class="mix" id="totals">
+                <div class="mix-chart">
+                  <svg id="mix-svg" viewBox="0 0 120 120" role="img" aria-labelledby="mix-label">
+                    <title id="mix-label">Flag mix</title>
+                    <defs>
+                      <linearGradient id="mix-check-g" x1="0" y1="0" x2="1" y2="1">
+                        <stop offset="0%" stop-color="#fbbf24" />
+                        <stop offset="100%" stop-color="#d97706" />
+                      </linearGradient>
+                      <linearGradient id="mix-valid-g" x1="0" y1="0" x2="1" y2="1">
+                        <stop offset="0%" stop-color="#34d399" />
+                        <stop offset="100%" stop-color="#059669" />
+                      </linearGradient>
+                      <linearGradient id="mix-skip-g" x1="0" y1="1" x2="1" y2="0">
+                        <stop offset="0%" stop-color="#e5e5ea" />
+                        <stop offset="100%" stop-color="#c7c7cc" />
+                      </linearGradient>
+                      <filter id="mix-soft" x="-20%" y="-20%" width="140%" height="140%">
+                        <feDropShadow dx="0" dy="1.2" stdDeviation="1.4" flood-color="#0f172a" flood-opacity="0.12" />
+                      </filter>
+                    </defs>
+                    <circle class="mix-track" cx="60" cy="60" r="40.5" />
+                    <g id="mix-slices" filter="url(#mix-soft)"></g>
+                  </svg>
+                </div>
+                <div class="mix-legend" id="mix-legend">
+                  <button class="mix-item" type="button" data-filter="check">
+                    <span class="mix-swatch is-check"></span>
+                    <span class="mix-copy">
+                      <span class="mix-item-label">To check</span>
+                      <span class="mix-item-hint">still need a look</span>
+                    </span>
+                    <span class="mix-item-num" id="mix-check">0</span>
+                  </button>
+                  <button class="mix-item" type="button" data-filter="valid">
+                    <span class="mix-swatch is-valid"></span>
+                    <span class="mix-copy">
+                      <span class="mix-item-label">Valid</span>
+                      <span class="mix-item-hint">file with FedEx</span>
+                    </span>
+                    <span class="mix-item-num" id="mix-valid">0</span>
+                  </button>
+                  <button class="mix-item" type="button" data-filter="skip">
+                    <span class="mix-swatch is-skip"></span>
+                    <span class="mix-copy">
+                      <span class="mix-item-label">Not a dispute</span>
+                      <span class="mix-item-hint">leave it</span>
+                    </span>
+                    <span class="mix-item-num" id="mix-skip">0</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+      <p class="status" id="status" hidden></p>
+      <p class="banner error hidden" id="error"></p>
+
+      <section id="results" class="hidden">
+        <p class="quick-look" id="quick-look"></p>
+
+        <div class="toolbar">
+          <input
+            class="filter"
+            id="search"
+            type="search"
+            placeholder="Tracking, SKU, invoice"
+            autocomplete="off"
+          />
+          <div class="seg" id="filter-seg" role="group" aria-label="Row filter">
+            <button class="seg-btn is-on" type="button" data-filter="all">All</button>
+            <button class="seg-btn" type="button" data-filter="check">To check</button>
+            <button class="seg-btn" type="button" data-filter="valid">Valid</button>
+            <button class="seg-btn" type="button" data-filter="skip">Not a dispute</button>
+            <button class="seg-btn" type="button" data-filter="single">Singles</button>
+            <button class="seg-btn" type="button" data-filter="double">Doubles</button>
+          </div>
+          <button class="btn-secondary compact" id="download" type="button">Excel</button>
+        </div>
+        <p class="sheet-status" id="sheet-status" hidden></p>
+
+        <div class="table-wrap" id="sheet">
+          <table class="audit-table">
+            <thead>
+              <tr>
+                <th class="status" aria-sort="none">
+                  <button class="sort-btn" type="button" data-sort="status">Status</button>
+                </th>
+                <th class="num" aria-sort="none">
+                  <button class="sort-btn" type="button" data-sort="recover">Recover</button>
+                </th>
+                <th aria-sort="none">
+                  <button class="sort-btn" type="button" data-sort="tracking">Tracking</button>
+                </th>
+                <th aria-sort="none">
+                  <button class="sort-btn" type="button" data-sort="extra">Extra</button>
+                </th>
+                <th aria-sort="none">
+                  <button class="sort-btn" type="button" data-sort="sku">SKU</button>
+                </th>
+              </tr>
+            </thead>
+            <tbody id="rows"></tbody>
+          </table>
+        </div>
+        <div class="pager" id="pager" hidden>
+          <div class="seg" id="page-size-seg" role="group" aria-label="Rows per page">
+            <button class="seg-btn is-on" type="button" data-size="25">25</button>
+            <button class="seg-btn" type="button" data-size="50">50</button>
+            <button class="seg-btn" type="button" data-size="100">100</button>
+            <button class="seg-btn" type="button" data-size="all">All</button>
+          </div>
+          <div class="pager-nav">
+            <button class="btn-secondary compact" id="page-prev" type="button">Previous</button>
+            <p class="pager-status" id="page-status"></p>
+            <button class="btn-secondary compact" id="page-next" type="button">Next</button>
+          </div>
+        </div>
+      </section>
+
+      <dialog id="exceptions-dialog" class="exceptions-dialog">
+        <div class="exceptions-panel">
+          <div class="exceptions-head">
+            <div class="exceptions-head-lead">
+              <h2>Flags</h2>
+              <p class="eyebrow">What the audit looks for</p>
+            </div>
+            <button class="btn-secondary compact" id="exceptions-close" type="button">Close</button>
+          </div>
+          <div class="exceptions-body">
+            <article class="rule">
+              <h3>Only extras we can prove</h3>
+              <p>
+                A row shows up when the Item ID hits one catalog carton and that
+                carton (OD × OD × width) or filed weight beats billed Oversize,
+                Additional Handling-Dimension, or Additional Handling-Weight.
+                Big singles that still qualify for the extra are left off.
+                No catalog match, no row.
+              </p>
+            </article>
+            <article class="rule">
+              <h3>Oversize and additional handling</h3>
+              <p>
+                Oversize: longest side over 96", L+G over 130", volume over
+                17,280 in³, or actual over 110 lb. AHS-Dim: 48" / 30" / 105" L+G
+                / 10,368 in³. AHS-Weight uses catalog weight vs 50 lb, not DIM,
+                even if FedEx’s scale is higher. If our carton still qualifies,
+                that extra is not shown.
+              </p>
+            </article>
+            <article class="rule">
+              <h3>What stays off the list</h3>
+              <p>
+                Residential, DAS, address correction, pickup, return labels, late
+                fees, duties, packaging AHS, duplicate tracking, unmatched SKUs,
+                and anything we cannot beat with catalog size or weight.
+              </p>
+            </article>
+          </div>
+        </div>
+      </dialog>
+
+      <dialog id="file-guide-dialog" class="exceptions-dialog file-guide-dialog">
+        <div class="exceptions-panel tour-panel file-guide-panel">
+          <div class="file-guide-toolbar">
+            <div class="file-guide-title">
+              <h2>File</h2>
+              <p class="eyebrow">How to dispute in FedEx Billing Online</p>
+            </div>
+            <button class="file-guide-close" id="file-guide-close" type="button">Close</button>
+          </div>
+          <div class="tour-tabs file-guide-steps" role="tablist" aria-label="Filing steps">
+            <button class="tour-tab" type="button" data-file-tab="0" aria-selected="true">1. Log in</button>
+            <button class="tour-tab" type="button" data-file-tab="1">2. User ID</button>
+            <button class="tour-tab" type="button" data-file-tab="2">3. Password</button>
+            <button class="tour-tab" type="button" data-file-tab="3">4. Sign in</button>
+            <button class="tour-tab" type="button" data-file-tab="4">5. Invoices</button>
+            <button class="tour-tab" type="button" data-file-tab="5">6. Find</button>
+            <button class="tour-tab" type="button" data-file-tab="6">7. Search for</button>
+            <button class="tour-tab" type="button" data-file-tab="7">8. Tracking</button>
+            <button class="tour-tab" type="button" data-file-tab="8">9. Dispute</button>
+            <button class="tour-tab" type="button" data-file-tab="9">10. Type</button>
+            <button class="tour-tab" type="button" data-file-tab="10">11. Reason</button>
+            <button class="tour-tab" type="button" data-file-tab="11">12. Weight</button>
+          </div>
+          <div class="tour-pages file-guide-pages" id="file-guide-pages">
+            <article class="tour-page file-guide-step">
+              <p class="tour-lead">
+                Open
+                <a href="https://www.fedex.com/en-us/billing-online.html#log-in" target="_blank" rel="noreferrer">FedEx Billing Online</a>
+                and click the blue <strong>LOG IN</strong> under Parcel and air freight billing.
+              </p>
+              <img class="file-guide-shot" src="img/file-guide/01-log-in.png" alt="Parcel and air freight LOG IN button circled" />
+            </article>
+            <article class="tour-page file-guide-step" hidden>
+              <p class="tour-lead">
+                On the FedEx login page, click the <strong>User ID</strong> field and type your FedEx user ID. Don't save the ID here.
+              </p>
+              <img class="file-guide-shot" src="img/file-guide/02-user-id.png" alt="User ID text field circled" />
+            </article>
+            <article class="tour-page file-guide-step" hidden>
+              <p class="tour-lead">
+                Click the <strong>Password</strong> field and type your FedEx password. We don't save it.
+              </p>
+              <img class="file-guide-shot" src="img/file-guide/03-password.png" alt="Password field circled" />
+            </article>
+            <article class="tour-page file-guide-step" hidden>
+              <p class="tour-lead">Click the orange <strong>LOG IN</strong> button.</p>
+              <img class="file-guide-shot" src="img/file-guide/04-submit.png" alt="Orange LOG IN button circled" />
+            </article>
+            <article class="tour-page file-guide-step" hidden>
+              <p class="tour-lead">
+                After login you land on <strong>Invoices</strong>. Click the search icon on the right of FILTERS / VIEWS.
+              </p>
+              <img class="file-guide-shot" src="img/file-guide/05-invoices.png" alt="Invoices toolbar search icon circled" />
+            </article>
+            <article class="tour-page file-guide-step" hidden>
+              <p class="tour-lead">
+                Type an invoice number here if you have one. To file from a tracking ID on the audit row, continue to Search for.
+              </p>
+              <img class="file-guide-shot" src="img/file-guide/06-find.png" alt="Invoice search field circled" />
+            </article>
+            <article class="tour-page file-guide-step" hidden>
+              <p class="tour-lead">
+                On Search, set <strong>Search for</strong> to Tracking ID.
+              </p>
+              <img class="file-guide-shot" src="img/file-guide/07-search-for.png" alt="Search for dropdown circled" />
+            </article>
+            <article class="tour-page file-guide-step" hidden>
+              <p class="tour-lead">
+                Paste the tracking ID from the expanded audit row and click <strong>SEARCH</strong>.
+              </p>
+              <img class="file-guide-shot" src="img/file-guide/08-tracking.png" alt="SEARCH button circled after Tracking ID" />
+            </article>
+            <article class="tour-page file-guide-step" hidden>
+              <p class="tour-lead">
+                On shipment details, click <strong>DISPUTE SHIPMENT</strong>. FedEx does not let you dispute in a batch. One tracking ID at a time.
+              </p>
+              <img class="file-guide-shot" src="img/file-guide/09-dispute.png" alt="DISPUTE SHIPMENT link circled" />
+            </article>
+            <article class="tour-page file-guide-step" hidden>
+              <p class="tour-lead">
+                Set <strong>Dispute type</strong> to Incorrect charge.
+              </p>
+              <img class="file-guide-shot" src="img/file-guide/10-type.png" alt="Dispute type dropdown circled" />
+            </article>
+            <article class="tour-page file-guide-step" hidden>
+              <p class="tour-lead">
+                Set <strong>Dispute reason</strong> to Incorrect Weight, or the dimension reason if the flag is size.
+              </p>
+              <img class="file-guide-shot" src="img/file-guide/11-reason.png" alt="Dispute reason dropdown circled" />
+            </article>
+            <article class="tour-page file-guide-step" hidden>
+              <p class="tour-lead">
+                Paste the catalog weight (or length, width, and height) from the expanded audit row. Click <strong>SUBMIT DISPUTE</strong>, then stay on this page for the next tracking ID.
+              </p>
+              <img class="file-guide-shot" src="img/file-guide/12-weight.png" alt="Correct weight field circled" />
+            </article>
+          </div>
+          <div class="file-guide-nav">
+            <button class="file-guide-btn" id="file-guide-prev" type="button">Back</button>
+            <p class="file-guide-status" id="file-guide-status">1 of 12</p>
+            <button class="file-guide-btn is-next" id="file-guide-next" type="button">Next</button>
+          </div>
+        </div>
+      </dialog>
+
+      </main>
+
+    <script src="vendor/xlsx.full.min.js?v=20261027d"></script>
+    <script src="js/parse.js?v=20261111c"></script>
+    <script src="js/catalog.js?v=20261111a"></script>
+    <script src="js/audit.js?v=20261111c"></script>
+    <script src="js/excel.js?v=20261111c"></script>
+    <script src="js/app.js?v=20261111c"></script>
+  </body>
+</html>

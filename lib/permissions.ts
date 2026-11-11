@@ -192,6 +192,7 @@ export interface MenuPermissions {
   dealerRebates: boolean;
   dunlopReporting: boolean;
   wtdCommission: boolean;
+  fedexAudit: boolean;
   tireTrackAdmin: boolean;
   iePriceSystem: boolean;
   // Training (override-only — no tier grants it by default)
@@ -285,6 +286,7 @@ export function getMenuPermissions(user: PermissionUser): MenuPermissions {
     dealerRebates: tier >= 2,
     dunlopReporting: tier >= 4, // T4+ (Admin: full access, Manager: via override)
     wtdCommission: tier >= 5, // T5 only (lower tiers via access override list)
+    fedexAudit: tier >= 3,
     tireTrackAdmin: tier >= 2,
     iePriceSystem: tier >= 2,
     training: tier >= 5, // super admins by default; others granted per-user via permissionOverrides["menu.training"]
@@ -643,6 +645,7 @@ export const ALL_PERMISSIONS: PermissionDefinition[] = [
   { key: "dunlopReporting.rerun", label: "Dunlop Re-run", description: "Re-run a previous Dunlop sellout submission", category: "documents" },
   { key: "dunlopReporting.deleteHistory", label: "Dunlop Delete History", description: "Delete Dunlop run history entries", category: "documents" },
   { key: "menu.wtdCommission", label: "WTD Commission", description: "Access WTD commission report tool", category: "documents" },
+  { key: "menu.fedexAudit", label: "FedEx Audit", description: "Check FedEx billing CSVs for oversize and additional handling extras", category: "finance" },
   { key: "menu.tireTrackAdmin", label: "TireTrack Admin", description: "Access TireTrack admin panel", category: "documents" },
   { key: "menu.iePriceSystem", label: "IE Price System", description: "Access IE Price System tool", category: "documents" },
   { key: "dealerRebates.deactivateDealers", label: "Deactivate Dealers", description: "Deactivate or reactivate dealers in the rebate tool", category: "documents" },
@@ -835,6 +838,7 @@ export function canAccessRoute(user: PermissionUser, route: string): boolean {
     "/dealer-rebates": "menu.dealerRebates",
     "/dunlop-reporting": "menu.dunlopReporting",
     "/tools/wtd-commission": "menu.wtdCommission",
+    "/tools/fedex-audit": "menu.fedexAudit",
   };
 
   // Check exact match first

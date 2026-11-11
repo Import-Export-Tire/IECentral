@@ -23,12 +23,13 @@ const MAIN_MENU: MenuItem[] = [
     ],
   },
   {
-    key: "2", label: "Tools", description: "Doc Hub, Projects, Daily Log, Reports, Credentials",
+    key: "2", label: "Tools", description: "Doc Hub, Projects, Daily Log, Reports, FedEx Audit, Credentials",
     children: [
       { key: "1", label: "Doc Hub", href: "/documents" },
       { key: "2", label: "Projects", href: "/projects" },
       { key: "3", label: "Daily Log", href: "/daily-log" },
       { key: "4", label: "Reports", href: "/reports" },
+      { key: "4a", label: "FedEx Audit", href: "/tools/fedex-audit" },
       { key: "5", label: "Dealer Rebates", href: "/dealer-rebates" },
       { key: "6", label: "Dunlop Reporting", href: "/dunlop-reporting" },
       { key: "7", label: "Credentials", href: "/settings/credentials" },

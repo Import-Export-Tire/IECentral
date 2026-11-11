@@ -121,6 +121,7 @@ const nextConfig: NextConfig = {
       "./node_modules/pdf-to-img/**",
       "./node_modules/pdfjs-dist/**",
     ],
+    "/api/fedex-audit/catalog": ["./data/fedex-audit/seller-catalog.json"],
   },
   async headers() {
     return [
