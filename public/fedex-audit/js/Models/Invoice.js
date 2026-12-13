@@ -1,5 +1,17 @@
-(function (root) {
+/**
+ * FedEx Billing CSV / workbook → shipment rows.
+ * window.FedexInvoice
+ */
+(function (root, factory) {
+  if (typeof module === "object" && module.exports) {
+    module.exports = factory(root);
+  } else {
+    root.FedexInvoice = factory(root);
+  }
+})(typeof globalThis !== "undefined" ? globalThis : this, function (root) {
   "use strict";
+
+  // MARK: - Numbers
 
   function parseNumber(value) {
     if (value == null || value === "") return null;
@@ -11,6 +23,16 @@
     var number = Number(text);
     return Number.isFinite(number) ? number : null;
   }
+
+  function formatDate(value) {
+    var text = String(value || "").trim();
+    if (/^\d{8}$/.test(text)) {
+      return text.slice(0, 4) + "-" + text.slice(4, 6) + "-" + text.slice(6, 8);
+    }
+    return text;
+  }
+
+  // MARK: - Raw tables
 
   function parseCsv(text) {
     var rows = [];
@@ -69,8 +91,8 @@
       rows.push(row);
     }
     return rows.filter(function (item) {
-      return item.some(function (cell) {
-        return String(cell || "").trim() !== "";
+      return item.some(function (cellValue) {
+        return String(cellValue || "").trim() !== "";
       });
     });
   }
@@ -107,6 +129,8 @@
       "This XML file is not a row/column export. Export the FedEx invoice as CSV instead."
     );
   }
+
+  // MARK: - Headers
 
   var HEADER_NAMES = [
     "express or ground tracking id",
@@ -147,13 +171,13 @@
     return String(row[index] == null ? "" : row[index]).trim();
   }
 
-  function formatDate(value) {
-    var text = String(value || "").trim();
-    if (/^\d{8}$/.test(text)) {
-      return text.slice(0, 4) + "-" + text.slice(4, 6) + "-" + text.slice(6, 8);
-    }
-    return text;
+  function rowHasValues(row) {
+    return (row || []).some(function (value) {
+      return String(value || "").trim() !== "";
+    });
   }
+
+  // MARK: - Charges and size
 
   function collectCharges(headers, row) {
     var charges = [];
@@ -215,6 +239,8 @@
       lengthPlusGirth: longest + girth,
     };
   }
+
+  // MARK: - One billing row
 
   function normalizeShipment(headers, row, sourceFile, rowNumber) {
     var charges = collectCharges(headers, row);
@@ -281,10 +307,11 @@
     };
   }
 
-  function rowHasValues(row) {
-    return (row || []).some(function (value) {
-      return String(value || "").trim() !== "";
-    });
+  function invoiceError(sourceFile) {
+    return (
+      sourceFile +
+      " does not look like a FedEx invoice export. Use the CSV from FedEx Billing."
+    );
   }
 
   function rowsToShipments(rows, sourceFile) {
@@ -317,13 +344,12 @@
       }
     }
     if (!shipments.length) {
-      throw new Error(
-        sourceFile +
-          " does not look like a FedEx invoice export. Use the CSV from FedEx Billing."
-      );
+      throw new Error(invoiceError(sourceFile));
     }
     return shipments;
   }
+
+  // MARK: - Public
 
   function parseTextFile(text, sourceFile) {
     var trimmed = text.replace(/^\uFEFF/, "").trim();
@@ -345,14 +371,11 @@
         var label = names.length > 1 ? sourceFile + " [" + name + "]" : sourceFile;
         shipments = shipments.concat(rowsToShipments(rows, label));
       } catch (error) {
-        // Skip summary/cover sheets in a multi-account workbook.
+        // Cover / summary sheets in a multi-account workbook are not invoice rows.
       }
     });
     if (!shipments.length) {
-      throw new Error(
-        sourceFile +
-          " does not look like a FedEx invoice export. Use the CSV from FedEx Billing."
-      );
+      throw new Error(invoiceError(sourceFile));
     }
     return shipments;
   }
@@ -388,8 +411,9 @@
     });
   }
 
-  root.FedexParse = {
+  return {
     parseWorkbook: parseWorkbook,
+    parseTextFile: parseTextFile,
     readFile: readFile,
   };
-})(typeof window !== "undefined" ? window : globalThis);
+});

@@ -1,5 +1,21 @@
-(function (root) {
+/**
+ * Catalog carton vs billed Oversize / AHS-Dim / AHS-Weight.
+ * window.FedexAudit
+ */
+(function (root, factory) {
+  if (typeof module === "object" && module.exports) {
+    module.exports = factory(root);
+  } else {
+    root.FedexAudit = factory(root);
+  }
+})(typeof globalThis !== "undefined" ? globalThis : this, function (root) {
   "use strict";
+
+  function catalogApi() {
+    return root.FedexCatalog;
+  }
+
+  // MARK: - FedEx rules
 
   var TIRE_SHIFT_INCHES = 3;
   var OVERSIZE_LENGTH = 96;
@@ -24,18 +40,6 @@
       action: "Dispute Additional Handling-Dimension. Our catalog carton does not meet FedEx’s size rule.",
       check: "Compare billed L × W × H to our catalog carton (OD × OD × width).",
       file: "Dispute Add'l Handling-Dimension or AHS - Dimensions. In FedEx Billing choose Dimensions and enter the catalog carton size.",
-    },
-    catalog_double: {
-      queue: "review",
-      action: "Two tires in this carton. Dispute using the catalog double size if the extra should not have been billed.",
-      check: "Confirm two tires were stacked (OD × OD × 2×width). Doubles can shift in transit, so check billed size against that pair.",
-      file: "Dispute the size extra. In FedEx Billing choose Dimensions and enter the catalog double carton (two stacked tires).",
-    },
-    catalog_double_shift: {
-      queue: "dispute",
-      action: "Looks like a double pack that shifted in transit. Dispute using the catalog pair carton, not the remeasured size.",
-      check: "Compare billed L × W × H to catalog OD × OD × 2×width. A taller or racked carton is a tire shift.",
-      file: "Dispute the size extra. In FedEx Billing choose Dimensions and enter the catalog double carton (two stacked tires).",
     },
     catalog_oversize: {
       queue: "dispute",
@@ -88,7 +92,6 @@
     var girthHit = girth != null && girth > OVERSIZE_LENGTH_PLUS_GIRTH;
     var volumeHit = volume != null && volume > OVERSIZE_VOLUME;
     var weightHit = weight != null && weight > OVERSIZE_WEIGHT;
-    var qualifies = longestHit || girthHit || volumeHit || weightHit;
     return {
       longest: longest,
       girth: girth,
@@ -98,7 +101,7 @@
       girthHit: girthHit,
       volumeHit: volumeHit,
       weightHit: weightHit,
-      qualifies: qualifies,
+      qualifies: longestHit || girthHit || volumeHit || weightHit,
     };
   }
 
@@ -127,7 +130,6 @@
     var secondHit = second != null && second > AHS_SECOND;
     var girthHit = girth != null && girth > AHS_GIRTH;
     var volumeHit = volume != null && volume > AHS_VOLUME;
-    var qualifies = longestHit || secondHit || girthHit || volumeHit;
     return {
       longest: longest,
       second: second,
@@ -137,9 +139,11 @@
       secondHit: secondHit,
       girthHit: girthHit,
       volumeHit: volumeHit,
-      qualifies: qualifies,
+      qualifies: longestHit || secondHit || girthHit || volumeHit,
     };
   }
+
+  // MARK: - Flags
 
   function flag(shipment, spec) {
     var guide = guidanceFor(spec.id, spec.disputeAmount || 0);
@@ -224,9 +228,8 @@
   }
 
   function catalogQty(shipment, row) {
-    if (root.FedexCatalog && root.FedexCatalog.packQty) {
-      return root.FedexCatalog.packQty(shipment, row);
-    }
+    var api = catalogApi();
+    if (api && api.packQty) return api.packQty(shipment, row);
     return 1;
   }
 
@@ -253,15 +256,102 @@
     return ourShip;
   }
 
+  function uniqueFlags(flags) {
+    var seen = {};
+    return flags.filter(function (item) {
+      var key = item.id + "|" + item.reason;
+      if (seen[key]) return false;
+      seen[key] = true;
+      return true;
+    });
+  }
+
+  function severityRank(severity) {
+    if (severity === "high") return 0;
+    if (severity === "medium") return 1;
+    if (severity === "low") return 2;
+    return 3;
+  }
+
+  function queueRank(queue) {
+    if (queue === "dispute") return 0;
+    if (queue === "review") return 1;
+    return 2;
+  }
+
+  function compareFlags(a, b) {
+    if (queueRank(a.queue) !== queueRank(b.queue)) {
+      return queueRank(a.queue) - queueRank(b.queue);
+    }
+    if (b.disputeAmount !== a.disputeAmount) return b.disputeAmount - a.disputeAmount;
+    if (severityRank(a.severity) !== severityRank(b.severity)) {
+      return severityRank(a.severity) - severityRank(b.severity);
+    }
+    return String(a.trackingId || "").localeCompare(String(b.trackingId || ""));
+  }
+
+  function primaryFlag(flags) {
+    return flags.slice().sort(compareFlags)[0] || null;
+  }
+
+  function shipmentQueue(flags) {
+    if (flags.some(function (item) { return item.queue === "dispute"; })) {
+      return "dispute";
+    }
+    if (flags.some(function (item) { return item.queue === "review"; })) {
+      return "review";
+    }
+    return flags.length ? "cleanup" : "";
+  }
+
+  function compareShipments(a, b) {
+    var aFlagged = a.flags && a.flags.length ? 0 : 1;
+    var bFlagged = b.flags && b.flags.length ? 0 : 1;
+    if (aFlagged !== bFlagged) return aFlagged - bFlagged;
+    if (queueRank(a.queue) !== queueRank(b.queue)) {
+      return queueRank(a.queue) - queueRank(b.queue);
+    }
+    if (b.disputeAmount !== a.disputeAmount) return b.disputeAmount - a.disputeAmount;
+    if (severityRank(a.highestSeverity) !== severityRank(b.highestSeverity)) {
+      return severityRank(a.highestSeverity) - severityRank(b.highestSeverity);
+    }
+    var masterA = a.masterTrackingId || a.trackingId || "";
+    var masterB = b.masterTrackingId || b.trackingId || "";
+    if (masterA !== masterB) return String(masterA).localeCompare(String(masterB));
+    return String(a.trackingId || "").localeCompare(String(b.trackingId || ""));
+  }
+
+  function highestSeverity(flags) {
+    if (flags.some(function (item) {
+      return item.severity === "high";
+    })) {
+      return "high";
+    }
+    if (flags.some(function (item) {
+      return item.severity === "medium";
+    })) {
+      return "medium";
+    }
+    if (flags.length) return "low";
+    return "";
+  }
+
+  function uniqueText(values) {
+    return values.filter(Boolean).filter(function (value, i, list) {
+      return list.indexOf(value) === i;
+    });
+  }
+
+  // MARK: - Audit
+
   function audit(shipments, catalogIndex) {
     var flagsByRow = shipments.map(function () {
       return [];
     });
+    var api = catalogApi();
     var catalog =
       catalogIndex ||
-      (root.FedexCatalog && root.FedexCatalog.emptyIndex
-        ? root.FedexCatalog.emptyIndex()
-        : { byKey: {} });
+      (api && api.emptyIndex ? api.emptyIndex() : { byKey: {} });
 
     function add(index, spec) {
       flagsByRow[index].push(flag(shipments[index], spec));
@@ -275,13 +365,13 @@
           (shipment.additionalHandlingDimension || 0) +
           (shipment.additionalHandlingWeight || 0);
         if (!(sizeExtra > 0)) return;
-        var found = root.FedexCatalog
-          ? root.FedexCatalog.lookup(catalog, shipment)
+        var found = api
+          ? api.lookup(catalog, shipment)
           : { status: "no_catalog", matches: [], keys: [] };
         shipment.catalogLookup = found;
         if (found.status !== "matched" || !found.row) return;
         var qty = catalogQty(shipment, found.row);
-        var carton = root.FedexCatalog.cartonFromRow(found.row, qty);
+        var carton = api.cartonFromRow(found.row, qty);
         if (!carton) return;
         var ourShip = shipFromCarton(carton);
         var displayAhs = ahsHits(ourShip);
@@ -417,39 +507,30 @@
               return item.title;
             })
             .join(" | "),
-          flagIds: flags
-            .map(function (item) {
+          flagIds: uniqueText(
+            flags.map(function (item) {
               return item.id;
             })
-            .filter(function (value, i, list) {
-              return list.indexOf(value) === i;
-            }),
+          ),
           highestSeverity: highestSeverity(flags),
           disputeAmount: money(disputeAmount),
           proof: proven.length ? "proven" : "",
           queue: queue,
           nextStep: primary ? primary.action : "",
-          nextCheck: flags
-            .map(function (item) {
+          nextCheck: uniqueText(
+            flags.map(function (item) {
               return item.check;
             })
-            .filter(Boolean)
-            .filter(function (value, i, list) {
-              return list.indexOf(value) === i;
-            })
-            .join(" "),
-          fileHow: flags
-            .filter(function (item) {
-              return (item.disputeAmount || 0) > 0 && item.queue !== "cleanup";
-            })
-            .map(function (item) {
-              return item.file;
-            })
-            .filter(Boolean)
-            .filter(function (value, i, list) {
-              return list.indexOf(value) === i;
-            })
-            .join(" "),
+          ).join(" "),
+          fileHow: uniqueText(
+            flags
+              .filter(function (item) {
+                return (item.disputeAmount || 0) > 0 && item.queue !== "cleanup";
+              })
+              .map(function (item) {
+                return item.file;
+              })
+          ).join(" "),
         })
       );
     });
@@ -464,84 +545,9 @@
     };
   }
 
-  function uniqueFlags(flags) {
-    var seen = {};
-    return flags.filter(function (item) {
-      var key = item.id + "|" + item.reason;
-      if (seen[key]) return false;
-      seen[key] = true;
-      return true;
-    });
-  }
-
-  function severityRank(severity) {
-    if (severity === "high") return 0;
-    if (severity === "medium") return 1;
-    if (severity === "low") return 2;
-    return 3;
-  }
-
-  function queueRank(queue) {
-    if (queue === "dispute") return 0;
-    if (queue === "review") return 1;
-    return 2;
-  }
-
-  function primaryFlag(flags) {
-    return flags.slice().sort(compareFlags)[0] || null;
-  }
-
-  function shipmentQueue(flags) {
-    if (flags.some(function (item) { return item.queue === "dispute"; })) {
-      return "dispute";
-    }
-    if (flags.some(function (item) { return item.queue === "review"; })) {
-      return "review";
-    }
-    return flags.length ? "cleanup" : "";
-  }
-
-  function compareFlags(a, b) {
-    if (queueRank(a.queue) !== queueRank(b.queue)) {
-      return queueRank(a.queue) - queueRank(b.queue);
-    }
-    if (b.disputeAmount !== a.disputeAmount) return b.disputeAmount - a.disputeAmount;
-    if (severityRank(a.severity) !== severityRank(b.severity)) {
-      return severityRank(a.severity) - severityRank(b.severity);
-    }
-    return String(a.trackingId || "").localeCompare(String(b.trackingId || ""));
-  }
-
-  function compareShipments(a, b) {
-    var aFlagged = a.flags && a.flags.length ? 0 : 1;
-    var bFlagged = b.flags && b.flags.length ? 0 : 1;
-    if (aFlagged !== bFlagged) return aFlagged - bFlagged;
-    if (queueRank(a.queue) !== queueRank(b.queue)) {
-      return queueRank(a.queue) - queueRank(b.queue);
-    }
-    if (b.disputeAmount !== a.disputeAmount) return b.disputeAmount - a.disputeAmount;
-    if (severityRank(a.highestSeverity) !== severityRank(b.highestSeverity)) {
-      return severityRank(a.highestSeverity) - severityRank(b.highestSeverity);
-    }
-    var masterA = a.masterTrackingId || a.trackingId || "";
-    var masterB = b.masterTrackingId || b.trackingId || "";
-    if (masterA !== masterB) return String(masterA).localeCompare(String(masterB));
-    return String(a.trackingId || "").localeCompare(String(b.trackingId || ""));
-  }
-
-  function highestSeverity(flags) {
-    if (flags.some(function (item) {
-      return item.severity === "high";
-    })) {
-      return "high";
-    }
-    if (flags.some(function (item) {
-      return item.severity === "medium";
-    })) {
-      return "medium";
-    }
-    if (flags.length) return "low";
-    return "";
+  function listed(item) {
+    if (!(item.flags && item.flags.length) || item.proof !== "proven") return false;
+    return (item.disputeAmount || 0) > 0 || item.packType === "double";
   }
 
   function buildSummary(shipments, flags) {
@@ -580,11 +586,7 @@
       var status = item.catalogLookup && item.catalogLookup.status;
       if (status === "matched") {
         catalogMatched += 1;
-        var listed =
-          item.flags &&
-          item.flags.length &&
-          ((item.disputeAmount || 0) > 0 || item.packType === "double");
-        if (listed) {
+        if (listed(item)) {
           if (item.packType === "double") refuteDouble += 1;
           else refuteSingle += 1;
         } else {
@@ -667,7 +669,8 @@
     };
   }
 
-  root.FedexAudit = {
+  return {
     audit: audit,
+    listed: listed,
   };
-})(typeof window !== "undefined" ? window : globalThis);
+});

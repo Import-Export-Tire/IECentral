@@ -1,18 +1,21 @@
-(function (root) {
+/**
+ * Seller catalog: join keys, singles vs doubles, packed carton.
+ * window.FedexCatalog
+ *
+ * Carton math is from Tire Size and Weight Calc.xlsx. Do not invent a DIM formula.
+ * Height/Length = OD. Width = section width (pair = 2×SW).
+ * Pair packs also use 2 × seller filed weight for scale-weight extras.
+ */
+(function (root, factory) {
+  if (typeof module === "object" && module.exports) {
+    module.exports = factory();
+  } else {
+    root.FedexCatalog = factory();
+  }
+})(typeof globalThis !== "undefined" ? globalThis : this, function () {
   "use strict";
 
-  // From Tire Size and Weight Calc.xlsx (Sheet1). Don't make up a DIM formula.
-  // Height  E5 = ROUND(A5*(B5/50)/25.4 + C5, 1)   Section / Aspect / Rim → OD
-  // Length  F5 = ROUND(A5*(B5/50)/25.4 + C5, 1)   same as Height (the other OD)
-  // Width   G5 = ROUND(A5/25.4, 1)                Section mm → inches
-  // Width Pair H5 = G5*2
-  // Weight Single E8 = ROUND(E5*F5*G5/200, 0)
-  // Weight Bundle E11 = ROUND(E5*F5*(G5*2)/200, 0)
-  // Pair packs also use 2 × seller filed weight for the scale-weight extras.
-  // Seller dumps already store Overall Diameter and Section Width in inches.
-  // A tire is round: FedEx bills L and W as the two diameters and H as how
-  // thick it sits (section width, or pair width). Excel named that thin side
-  // "Width"; FedEx names it Height. Same three numbers, FedEx orientation.
+  // MARK: - Keys
 
   function compactId(value) {
     return String(value || "")
@@ -48,6 +51,47 @@
     return qtyFromReference(shipment && shipment.customerReference);
   }
 
+  function stripQty(value) {
+    return String(value || "")
+      .trim()
+      .replace(/\s*\(\d+\)\s*$/, "")
+      .replace(/-\d+$/, "");
+  }
+
+  function joinKeysFromValue(value) {
+    var keys = [];
+    function add(raw) {
+      var key = compactId(raw);
+      if (key && keys.indexOf(key) < 0) keys.push(key);
+    }
+    var trimmed = String(value || "").trim();
+    if (!trimmed) return keys;
+    add(trimmed);
+    add(stripQty(trimmed));
+    var noQty = stripQty(trimmed);
+    var parts = noQty.split(/\s+/);
+    if (parts.length >= 2 && /^[A-Za-z]{1,3}$/.test(parts[0])) {
+      add(parts.slice(1).join(" "));
+    }
+    if (parts.length) add(parts[parts.length - 1]);
+    return keys;
+  }
+
+  function keysFromShipment(shipment) {
+    var keys = [];
+    function merge(list) {
+      (list || []).forEach(function (key) {
+        if (key && keys.indexOf(key) < 0) keys.push(key);
+      });
+    }
+    merge(joinKeysFromValue(shipment && shipment.customerReference));
+    merge(joinKeysFromValue(shipment && shipment.ref2));
+    merge(joinKeysFromValue(shipment && shipment.ref3));
+    return keys;
+  }
+
+  // MARK: - Pack (one tracking ID = one carton)
+
   function sortDesc3(a, b, c) {
     return [a, b, c].sort(function (x, y) {
       return y - x;
@@ -58,10 +102,6 @@
     return Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) + Math.abs(a[2] - b[2]);
   }
 
-  // One FedEx tracking ID is one carton. A double is two tires stacked
-  // (OD × OD × 2×section width). Labels often print "2-BRAND SIZE". SKU
-  // suffixes like -2 are part numbers, not pack qty. After a shift, billed
-  // height runs taller than 2×SW while two sides still sit near OD.
   function billedSides(shipment) {
     if (
       !shipment ||
@@ -129,45 +169,6 @@
     return 1;
   }
 
-  function stripQty(value) {
-    return String(value || "")
-      .trim()
-      .replace(/\s*\(\d+\)\s*$/, "")
-      .replace(/-\d+$/, "");
-  }
-
-  function joinKeysFromValue(value) {
-    var keys = [];
-    function add(raw) {
-      var key = compactId(raw);
-      if (key && keys.indexOf(key) < 0) keys.push(key);
-    }
-    var trimmed = String(value || "").trim();
-    if (!trimmed) return keys;
-    add(trimmed);
-    add(stripQty(trimmed));
-    var noQty = stripQty(trimmed);
-    var parts = noQty.split(/\s+/);
-    if (parts.length >= 2 && /^[A-Za-z]{1,3}$/.test(parts[0])) {
-      add(parts.slice(1).join(" "));
-    }
-    if (parts.length) add(parts[parts.length - 1]);
-    return keys;
-  }
-
-  function keysFromShipment(shipment) {
-    var keys = [];
-    function merge(list) {
-      (list || []).forEach(function (key) {
-        if (key && keys.indexOf(key) < 0) keys.push(key);
-      });
-    }
-    merge(joinKeysFromValue(shipment && shipment.customerReference));
-    merge(joinKeysFromValue(shipment && shipment.ref2));
-    merge(joinKeysFromValue(shipment && shipment.ref3));
-    return keys;
-  }
-
   function cartonFromRow(row, qty) {
     if (!row || row.od == null || row.sw == null) return null;
     var pieces = qty && qty > 0 ? qty : 1;
@@ -188,6 +189,8 @@
       qty: pair ? 2 : 1,
     };
   }
+
+  // MARK: - Index and lookup
 
   function indexFromJson(payload) {
     var items = (payload && payload.items) || [];
@@ -243,7 +246,7 @@
     return { version: 0, sources: [], count: 0, byKey: {}, items: [] };
   }
 
-  root.FedexCatalog = {
+  return {
     compactId: compactId,
     qtyFromReference: qtyFromReference,
     qtyFromLabel: qtyFromLabel,
@@ -259,4 +262,4 @@
     lookup: lookup,
     emptyIndex: emptyIndex,
   };
-})(typeof window !== "undefined" ? window : globalThis);
+});

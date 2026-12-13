@@ -1,4 +1,14 @@
-(function (root) {
+/**
+ * Excel download for the current audit. Marks are this session only.
+ * window.FedexWorkbook
+ */
+(function (root, factory) {
+  if (typeof module === "object" && module.exports) {
+    module.exports = factory(root);
+  } else {
+    root.FedexWorkbook = factory(root);
+  }
+})(typeof globalThis !== "undefined" ? globalThis : this, function (root) {
   "use strict";
 
   var HEADER_FILL = { fgColor: { rgb: "1B2A4A" } };
@@ -9,6 +19,12 @@
   var VALID_FILL = { fgColor: { rgb: "D1FAE5" } };
   var SKIP_FILL = { fgColor: { rgb: "E5E7EB" } };
   var CURRENCY = '"$"#,##0.00';
+
+  function xlsx() {
+    return root.XLSX;
+  }
+
+  // MARK: - Row helpers
 
   function rowId(item) {
     return [item.trackingId || "", item.invoiceNumber || "", item.billToAccount || ""].join(
@@ -91,9 +107,31 @@
     return parts.join(" ");
   }
 
+  function dims(shipment) {
+    if (
+      shipment.dimLength == null &&
+      shipment.dimWidth == null &&
+      shipment.dimHeight == null
+    ) {
+      return "";
+    }
+    return [shipment.dimLength, shipment.dimWidth, shipment.dimHeight].join(" x ");
+  }
+
+  function chargeText(shipment) {
+    return (shipment.charges || [])
+      .map(function (item) {
+        return item.description + " $" + Number(item.amount || 0).toFixed(2);
+      })
+      .join("; ");
+  }
+
+  // MARK: - Sheet chrome
+
   function aoaToSheet(rows, options) {
     options = options || {};
-    var sheet = root.XLSX.utils.aoa_to_sheet(rows);
+    var XLSX = xlsx();
+    var sheet = XLSX.utils.aoa_to_sheet(rows);
     var cols = [];
     var widths = options.widths || [];
     var headerCount = (rows[0] || []).length;
@@ -103,7 +141,7 @@
     sheet["!cols"] = cols;
     if (!options.noFilter) {
       sheet["!autofilter"] = {
-        ref: root.XLSX.utils.encode_range({
+        ref: XLSX.utils.encode_range({
           s: { r: 0, c: 0 },
           e: { r: Math.max(rows.length - 1, 0), c: Math.max(headerCount - 1, 0) },
         }),
@@ -118,9 +156,9 @@
         activeCell: "A2",
       },
     ];
-    var range = root.XLSX.utils.decode_range(sheet["!ref"] || "A1");
+    var range = XLSX.utils.decode_range(sheet["!ref"] || "A1");
     for (var c = range.s.c; c <= range.e.c; c += 1) {
-      var headerCell = sheet[root.XLSX.utils.encode_cell({ r: 0, c: c })];
+      var headerCell = sheet[XLSX.utils.encode_cell({ r: 0, c: c })];
       if (headerCell) {
         headerCell.s = {
           fill: HEADER_FILL,
@@ -135,7 +173,7 @@
     for (var r = 1; r <= range.e.r; r += 1) {
       var fill = fillForRow ? fillForRow(r) : null;
       for (var col = range.s.c; col <= range.e.c; col += 1) {
-        var addr = root.XLSX.utils.encode_cell({ r: r, c: col });
+        var addr = XLSX.utils.encode_cell({ r: r, c: col });
         var cell = sheet[addr];
         if (!cell) continue;
         cell.s = cell.s || {};
@@ -157,25 +195,6 @@
     if (queue === "review") return MED_FILL;
     if (queue === "cleanup") return LOW_FILL;
     return null;
-  }
-
-  function dims(shipment) {
-    if (
-      shipment.dimLength == null &&
-      shipment.dimWidth == null &&
-      shipment.dimHeight == null
-    ) {
-      return "";
-    }
-    return [shipment.dimLength, shipment.dimWidth, shipment.dimHeight].join(" x ");
-  }
-
-  function chargeText(shipment) {
-    return (shipment.charges || [])
-      .map(function (item) {
-        return item.description + " $" + Number(item.amount || 0).toFixed(2);
-      })
-      .join("; ");
   }
 
   var WORK_HEADER = [
@@ -246,9 +265,11 @@
     });
   }
 
+  // MARK: - Workbook
+
   function buildWorkbook(result, meta) {
     meta = meta || {};
-    var XLSX = root.XLSX;
+    var XLSX = xlsx();
     var verdicts = meta.verdicts || {};
     var wb = XLSX.utils.book_new();
     var summary = result.summary;
@@ -338,7 +359,7 @@
         "Valid dispute is what you file in FedEx Billing. Work the rest in the auditor first.",
       ],
       ["Created", meta.created],
-      ["Source files", meta.files.join(", ")],
+      ["Source files", (meta.files || []).join(", ")],
       [],
       ["Metric", "Value"],
       ["Accounts", summary.accountCount || 0],
@@ -437,14 +458,14 @@
       "FedEx-Audit-" +
       (meta.created || "").slice(0, 10).replace(/-/g, "") +
       ".xlsx";
-    root.XLSX.writeFile(wb, filename);
+    xlsx().writeFile(wb, filename);
     return filename;
   }
 
-  root.FedexExcel = {
+  return {
     buildWorkbook: buildWorkbook,
     downloadWorkbook: downloadWorkbook,
     rowId: rowId,
     isFilingWorkbook: isFilingWorkbook,
   };
-})(typeof window !== "undefined" ? window : globalThis);
+});

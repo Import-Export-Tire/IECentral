@@ -8,6 +8,8 @@ import { useTheme } from "@/app/theme-context";
 import { useAppearance } from "@/app/appearance-context";
 import Card from "@/components/ui/Card";
 
+const HOST = "iecentral";
+
 export default function FedexAuditPage() {
   const permissions = usePermissions();
   const { theme } = useTheme();
@@ -15,20 +17,24 @@ export default function FedexAuditPage() {
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const catalogRef = useRef<unknown>(null);
 
+  function targetWindow(win?: Window | null) {
+    return win || iframeRef.current?.contentWindow || null;
+  }
+
   function postTheme(win?: Window | null) {
-    const target = win || iframeRef.current?.contentWindow;
+    const target = targetWindow(win);
     if (!target) return;
     target.postMessage(
-      { source: "iecentral", type: "theme", theme, appearance },
+      { source: HOST, type: "theme", theme, appearance },
       window.location.origin
     );
   }
 
   function postCatalog(win?: Window | null) {
-    const target = win || iframeRef.current?.contentWindow;
+    const target = targetWindow(win);
     if (!target || catalogRef.current == null) return;
     target.postMessage(
-      { source: "iecentral", type: "catalog", payload: catalogRef.current },
+      { source: HOST, type: "catalog", payload: catalogRef.current },
       window.location.origin
     );
   }
@@ -95,7 +101,10 @@ export default function FedexAuditPage() {
             title="FedEx Invoice Audit"
             src="/fedex-audit/index.html"
             className="flex-1 w-full border-0 bg-[var(--bg-primary)]"
-            onLoad={() => postTheme()}
+            onLoad={() => {
+              postTheme();
+              postCatalog();
+            }}
           />
         </main>
       </div>
