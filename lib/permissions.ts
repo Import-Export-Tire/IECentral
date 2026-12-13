@@ -176,6 +176,7 @@ export interface MenuPermissions {
   orgChart: boolean;
   locations: boolean;
   engagement: boolean;
+  company: boolean;
 
   // Portals
   departmentPortal: boolean;
@@ -192,6 +193,7 @@ export interface MenuPermissions {
   dealerRebates: boolean;
   dunlopReporting: boolean;
   wtdCommission: boolean;
+  tireProfit: boolean;
   tireTrackAdmin: boolean;
   iePriceSystem: boolean;
   // Training (override-only — no tier grants it by default)
@@ -269,6 +271,7 @@ export function getMenuPermissions(user: PermissionUser): MenuPermissions {
     orgChart: tier >= 4,
     locations: tier >= 4,
     engagement: tier >= 4,
+    company: true,
 
     // Portals
     departmentPortal: tier >= 1, // T1+
@@ -285,6 +288,7 @@ export function getMenuPermissions(user: PermissionUser): MenuPermissions {
     dealerRebates: tier >= 2,
     dunlopReporting: tier >= 4, // T4+ (Admin: full access, Manager: via override)
     wtdCommission: tier >= 5, // T5 only (lower tiers via access override list)
+    tireProfit: tier >= 3,
     tireTrackAdmin: tier >= 2,
     iePriceSystem: tier >= 2,
     training: tier >= 5, // super admins by default; others granted per-user via permissionOverrides["menu.training"]
@@ -624,6 +628,7 @@ export const ALL_PERMISSIONS: PermissionDefinition[] = [
   { key: "menu.reportUpload", label: "Upload Reports", description: "Upload JMK report files", category: "reports" },
   { key: "menu.surveys", label: "Surveys", description: "Create and manage surveys", category: "reports" },
   { key: "menu.orgChart", label: "Org Chart", description: "View organization chart", category: "reports" },
+  { key: "menu.company", label: "Company", description: "How Import Export Tire buys and sells tires", category: "reports" },
   { key: "menu.locations", label: "Locations", description: "Manage locations", category: "reports" },
   { key: "menu.engagement", label: "Engagement", description: "View engagement metrics", category: "reports" },
   { key: "safetyReports.review", label: "See Something, Say Something", description: "Review anonymous reports (sensitive — harassment/theft). Super admins have this by default; grant to give a specific person inbox access without a role bump.", category: "reports" },
@@ -643,6 +648,7 @@ export const ALL_PERMISSIONS: PermissionDefinition[] = [
   { key: "dunlopReporting.rerun", label: "Dunlop Re-run", description: "Re-run a previous Dunlop sellout submission", category: "documents" },
   { key: "dunlopReporting.deleteHistory", label: "Dunlop Delete History", description: "Delete Dunlop run history entries", category: "documents" },
   { key: "menu.wtdCommission", label: "WTD Commission", description: "Access WTD commission report tool", category: "documents" },
+  { key: "menu.tireProfit", label: "Marketplace Profit", description: "Join OEA07V, FedEx, and marketplace fee recon for marketplace profitability", category: "finance" },
   { key: "menu.tireTrackAdmin", label: "TireTrack Admin", description: "Access TireTrack admin panel", category: "documents" },
   { key: "menu.iePriceSystem", label: "IE Price System", description: "Access IE Price System tool", category: "documents" },
   { key: "dealerRebates.deactivateDealers", label: "Deactivate Dealers", description: "Deactivate or reactivate dealers in the rebate tool", category: "documents" },
@@ -825,6 +831,7 @@ export function canAccessRoute(user: PermissionUser, route: string): boolean {
     "/bin-labels": "menu.binLabels",
     "/reports": "menu.reports",
     "/org-chart": "menu.orgChart",
+    "/company": "menu.company",
     "/locations": "menu.locations",
     "/engagement": "menu.engagement",
     "/department-portal": "menu.departmentPortal",
@@ -835,6 +842,7 @@ export function canAccessRoute(user: PermissionUser, route: string): boolean {
     "/dealer-rebates": "menu.dealerRebates",
     "/dunlop-reporting": "menu.dunlopReporting",
     "/tools/wtd-commission": "menu.wtdCommission",
+    "/tools/tire-profit": "menu.tireProfit",
   };
 
   // Check exact match first

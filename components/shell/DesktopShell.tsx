@@ -30,6 +30,7 @@ interface OpenWindow {
 
 const DEFAULT_ICONS: Omit<DesktopIcon, "x" | "y">[] = [
   { id: "dashboard", label: "Dashboard", href: "/", icon: "🏠" },
+  { id: "company", label: "Company", href: "/company", icon: "🏢" },
   { id: "messages", label: "Messages", href: "/messages", icon: "💬" },
   // { id: "email", label: "Email", href: "/email", icon: "📧" },
   // { id: "calendar", label: "Calendar", href: "/calendar", icon: "📅" },

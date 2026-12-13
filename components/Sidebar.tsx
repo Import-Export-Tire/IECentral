@@ -33,6 +33,7 @@ interface NavGroup {
 // Top-level nav items
 const NAV_ITEMS: NavItem[] = [
   { href: "/", label: "Dashboard", icon: "M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" },
+  { href: "/company", label: "Company", icon: "M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" },
   { href: "/messages", label: "Messages", icon: "M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" },
   // { href: "/email", label: "Email", icon: "M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" },
   // { href: "/calendar", label: "Calendar", icon: "M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" },
@@ -100,6 +101,7 @@ const NAV_GROUPS: NavGroup[] = [
       { href: "/daily-log", label: "Daily Log", icon: "M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" },
       { href: "/reports", label: "Reports", icon: "M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" },
       { href: "/reports/upload", label: "Upload Reports", icon: "M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" },
+      { href: "/tools/tire-profit", label: "Marketplace Profit", icon: "M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" },
       { href: "/settings/credentials", label: "Credentials", icon: "M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z" },
       { href: "/scratch", label: "Scratchpad", icon: "M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" },
       { href: "https://tiretrack-admin.vercel.app", label: "TireTrack Admin", icon: "M8 9l3 3-3 3m5 0h3M5 20h14a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z", external: true },
@@ -129,13 +131,40 @@ const NAV_GROUPS: NavGroup[] = [
 // Tech department emails for Tech Wizard access
 const TECH_EMAILS = ["iulia.curtui@evozon.com", "nick@ietires.com", "nquinn@ietires.com"];
 
+export function SidebarMenuButton() {
+  const { toggle, isOpen, desktopDocked } = useSidebar();
+  if (desktopDocked || isOpen) return null;
+  return (
+    <button
+      type="button"
+      onClick={toggle}
+      aria-label="Open menu"
+      aria-expanded={false}
+      className="hidden h-10 w-10 shrink-0 items-center justify-center rounded-full border theme-border-secondary bg-[var(--bg-tertiary)] text-[var(--text-primary)] hover:bg-[var(--bg-hover)] lg:flex"
+    >
+      <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden>
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
+      </svg>
+    </button>
+  );
+}
+
+function FloatingHamburger() {
+  const pathname = usePathname();
+  if (pathname.startsWith("/tools/tire-profit")) return null;
+  return (
+    <div className="fixed top-3 left-3 z-[60] hidden lg:block">
+      <SidebarMenuButton />
+    </div>
+  );
+}
 
 export default function Sidebar() {
   const pathname = usePathname();
   const { user, logout, canViewPersonnel, canViewShifts, canManageTimeOff, canAccessDepartmentPortal } = useAuth();
   const { theme } = useTheme();
   const { appearance } = useAppearance();
-  const { isOpen, close } = useSidebar();
+  const { isOpen, close, desktopDocked } = useSidebar();
   const [openGroups, setOpenGroups] = useState<string[]>([]); // All closed by default
   const permissions = usePermissions();
 
@@ -198,6 +227,7 @@ export default function Sidebar() {
     if (item.href === "/email") return permissions.hasEmailAccess;
     if (item.href === "/calendar") return permissions.menu.calendar;
     if (item.href === "/notifications") return true; // All tiers
+    if (item.href === "/company") return permissions.menu.company;
     return true;
   });
 
@@ -222,10 +252,11 @@ export default function Sidebar() {
 
   return (
     <>
-      {/* Mobile overlay */}
+      <FloatingHamburger />
+      {/* Overlay when the drawer is open (always on mobile; desktop too if undocked) */}
       {isOpen && (
         <div
-          className="fixed inset-0 bg-black/50 backdrop-blur-sm z-40 lg:hidden"
+          className={`fixed inset-0 bg-black/50 backdrop-blur-sm z-40 ${desktopDocked ? "lg:hidden" : ""}`}
           onClick={close}
         />
       )}
@@ -233,10 +264,11 @@ export default function Sidebar() {
       {/* Sidebar */}
       <aside
         className={`
-          fixed lg:static inset-y-0 left-0 z-50
+          fixed inset-y-0 left-0 z-50
+          ${desktopDocked ? "lg:static" : ""}
           w-64 border-r flex flex-col theme-sidebar
           transform transition-transform duration-300 ease-in-out
-          ${isOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"}
+          ${isOpen ? "translate-x-0" : desktopDocked ? "-translate-x-full lg:translate-x-0" : "-translate-x-full"}
           ${appearance === "pipboy" ? "!bg-[#091209] !border-[rgba(0,255,65,0.2)]"
             : appearance === "amber" ? "!bg-[#1a1000] !border-[rgba(255,176,0,0.15)]"
             : appearance === "dracula" ? "!bg-[#21222c] !border-[#44475a]"
@@ -258,10 +290,10 @@ export default function Sidebar() {
               BETA
             </span>
           </div>
-          {/* Close button for mobile */}
+          {/* Close button when the sidebar is a drawer */}
           <button
             onClick={close}
-            className={`lg:hidden p-2 rounded-lg transition-colors ${isDark ? "text-slate-400 hover:text-white hover:bg-slate-700" : "text-gray-400 hover:text-gray-600 hover:bg-gray-100"}`}
+            className={`${desktopDocked ? "lg:hidden" : ""} p-2 rounded-lg transition-colors ${isDark ? "text-slate-400 hover:text-white hover:bg-slate-700" : "text-gray-400 hover:text-gray-600 hover:bg-gray-100"}`}
           >
             <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
@@ -292,6 +324,25 @@ export default function Sidebar() {
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
                 </svg>
                 <span className="font-medium text-sm sm:text-base">Home</span>
+              </Link>
+
+              <Link
+                href="/company"
+                onClick={handleNavClick}
+                className={`flex items-center gap-3 px-3 sm:px-4 py-2.5 sm:py-3 rounded-lg transition-all ${
+                  pathname === "/company"
+                    ? isDark
+                      ? "bg-cyan-500/20 text-cyan-400 border border-cyan-500/30"
+                      : "bg-blue-50 text-blue-600 border border-blue-200"
+                    : isDark
+                      ? "text-slate-400 hover:bg-slate-700/50 hover:text-white"
+                      : "text-gray-600 hover:bg-gray-100 hover:text-gray-900"
+                }`}
+              >
+                <svg className="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
+                </svg>
+                <span className="font-medium text-sm sm:text-base">Company</span>
               </Link>
 
               {/* Schedule */}
@@ -467,6 +518,25 @@ export default function Sidebar() {
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
                 </svg>
                 <span className="font-medium text-sm sm:text-base">My Department</span>
+              </Link>
+
+              <Link
+                href="/company"
+                onClick={handleNavClick}
+                className={`flex items-center gap-3 px-3 sm:px-4 py-2.5 sm:py-3 rounded-lg transition-all ${
+                  pathname === "/company"
+                    ? isDark
+                      ? "bg-cyan-500/20 text-cyan-400 border border-cyan-500/30"
+                      : "bg-blue-50 text-blue-600 border border-blue-200"
+                    : isDark
+                      ? "text-slate-400 hover:bg-slate-700/50 hover:text-white"
+                      : "text-gray-600 hover:bg-gray-100 hover:text-gray-900"
+                }`}
+              >
+                <svg className="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
+                </svg>
+                <span className="font-medium text-sm sm:text-base">Company</span>
               </Link>
 
               {/* Messages */}
@@ -650,6 +720,7 @@ export default function Sidebar() {
                 "/daily-log": permissions.menu.dailyLog,
                 "/reports": permissions.menu.reports,
                 "/reports/upload": permissions.menu.reportUpload,
+                "/tools/tire-profit": permissions.menu.tireProfit,
                 "/settings/credentials": tier >= 5,
                 "/suggestions": permissions.menu.suggestions,
                 // Training

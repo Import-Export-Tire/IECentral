@@ -15,9 +15,10 @@ interface MenuItem {
 
 const MAIN_MENU: MenuItem[] = [
   {
-    key: "1", label: "Main", description: "Dashboard, Messages, Notifications",
+    key: "1", label: "Main", description: "Dashboard, Company, Messages, Notifications",
     children: [
       { key: "1", label: "Dashboard", href: "/" },
+      { key: "1a", label: "Company", href: "/company" },
       { key: "2", label: "Messages", href: "/messages" },
       { key: "3", label: "Notifications", href: "/notifications" },
     ],
@@ -29,6 +30,7 @@ const MAIN_MENU: MenuItem[] = [
       { key: "2", label: "Projects", href: "/projects" },
       { key: "3", label: "Daily Log", href: "/daily-log" },
       { key: "4", label: "Reports", href: "/reports" },
+      { key: "4a", label: "Marketplace Profit", href: "/tools/tire-profit" },
       { key: "5", label: "Dealer Rebates", href: "/dealer-rebates" },
       { key: "6", label: "Dunlop Reporting", href: "/dunlop-reporting" },
       { key: "7", label: "Credentials", href: "/settings/credentials" },
