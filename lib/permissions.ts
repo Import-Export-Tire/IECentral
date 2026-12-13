@@ -12,6 +12,8 @@
 
 import { Id } from "@/convex/_generated/dataModel";
 import { REPORT_TYPES } from "@/lib/reportTypes";
+import { scannerFleetRoleDefault } from "@/lib/scanners/access";
+import { vaultAdminDefault, vaultMenuDefault } from "@/lib/vault/access";
 
 // Permission override map: key is permission name, value is true (grant) or false (deny)
 export type PermissionOverrides = Record<string, boolean>;
@@ -31,6 +33,8 @@ export const GRANTABLE_EMPLOYEE_MODULES: { permKey: string; label: string; href:
 export interface PermissionUser {
   _id: Id<"users">;
   role: string;
+  email?: string;
+  name?: string;
   managedLocationIds?: Id<"locations">[];
   managedDepartments?: string[];
   requiresDailyLog?: boolean;
@@ -196,6 +200,7 @@ export interface MenuPermissions {
   iePriceSystem: boolean;
   // Training (override-only — no tier grants it by default)
   training: boolean;
+  vault: boolean;
 }
 
 export function getMenuPermissions(user: PermissionUser): MenuPermissions {
@@ -288,6 +293,7 @@ export function getMenuPermissions(user: PermissionUser): MenuPermissions {
     tireTrackAdmin: tier >= 2,
     iePriceSystem: tier >= 2,
     training: tier >= 5, // super admins by default; others granted per-user via permissionOverrides["menu.training"]
+    vault: vaultMenuDefault(user),
   };
 }
 
@@ -364,6 +370,7 @@ export interface EquipmentPermissions {
   create: boolean;
   edit: boolean;
   assign: boolean;
+  scannerFleet: boolean;
   viewAgreements: boolean;
   createAgreements: boolean;
   manageQRCodes: boolean;
@@ -380,6 +387,7 @@ export function getEquipmentPermissions(user: PermissionUser): EquipmentPermissi
     create: tier >= 4 || isWarehouseManager, // T4+ or warehouse_manager
     edit: tier >= 4 || isWarehouseManager, // T4+ or warehouse_manager
     assign: tier >= 4 || isWarehouseManager, // T4+ or warehouse_manager
+    scannerFleet: scannerFleetRoleDefault(user.role),
     viewAgreements: tier >= 4, // T4+
     createAgreements: tier >= 4, // T4+
     manageQRCodes: tier >= 4, // T4+
@@ -590,6 +598,7 @@ export const ALL_PERMISSIONS: PermissionDefinition[] = [
   { key: "menu.safetyCheckQR", label: "Safety Check QR", description: "Manage safety check QR codes", category: "equipment" },
   { key: "equipment.create", label: "Create Equipment", description: "Add new equipment records", category: "equipment" },
   { key: "equipment.edit", label: "Edit Equipment", description: "Modify equipment records", category: "equipment" },
+  { key: "equipment.scannerFleet", label: "Scanner Fleet board", description: "Add, assign, return, and set PINs on the Scanner Fleet board at the locations checked under Assigned locations", category: "equipment" },
 
   // Scheduling
   { key: "menu.shiftPlanning", label: "Shift Planning", description: "View and manage shift schedules", category: "scheduling" },
@@ -645,6 +654,8 @@ export const ALL_PERMISSIONS: PermissionDefinition[] = [
   { key: "menu.wtdCommission", label: "WTD Commission", description: "Access WTD commission report tool", category: "documents" },
   { key: "menu.tireTrackAdmin", label: "TireTrack Admin", description: "Access TireTrack admin panel", category: "documents" },
   { key: "menu.iePriceSystem", label: "IE Price System", description: "Access IE Price System tool", category: "documents" },
+  { key: "menu.vault", label: "Password Vault", description: "Open Password Vault. Everyone is Basic by default and sees the same company catalog, plus their own Personal and Shared logins", category: "documents" },
+  { key: "vault.admin", label: "Password Vault Admin", description: "Edit General, add computers, and reset authenticators. Connor Hill, Cassady Harris, and Terry Myers have this by default", category: "documents" },
   { key: "dealerRebates.deactivateDealers", label: "Deactivate Dealers", description: "Deactivate or reactivate dealers in the rebate tool", category: "documents" },
   { key: "dealerRebates.deleteUploads", label: "Delete Upload History", description: "Delete past upload records from the rebate tool", category: "documents" },
   { key: "dealerRebates.viewStats", label: "View Rebate Stats", description: "View rebate statistics and analytics", category: "documents" },
@@ -738,6 +749,9 @@ export function getRoleDefaults(user: PermissionUser): Record<string, boolean> {
   // Backend mirror: canReviewSafetyReports() in convex/safetyReports.ts.
   defaults["safetyReports.review"] = tier >= 5;
 
+  // Vault Admin is Connor, Cass, and Terry by default. Users page override wins.
+  defaults["vault.admin"] = vaultAdminDefault(user);
+
   // Per-report permissions. Preserve current visibility as the default: reports are
   // admin-only (T4+), with sensitive/admin reports super-admin only (T5). Per-user
   // overrides let specific people be granted (or denied) individual reports.
@@ -777,6 +791,8 @@ export function getResolvedPermissions(user: PermissionUser): Record<string, boo
     }
   }
 
+  if (resolved["vault.admin"]) resolved["menu.vault"] = true;
+
   return resolved;
 }
 
@@ -784,8 +800,7 @@ export function getResolvedPermissions(user: PermissionUser): Record<string, boo
  * Check a single resolved permission for a user.
  */
 export function hasPermission(user: PermissionUser, permKey: string): boolean {
-  const defaults = getRoleDefaults(user);
-  return resolvePermission(permKey, defaults, user.permissionOverrides);
+  return getResolvedPermissions(user)[permKey] ?? false;
 }
 
 // ============ UTILITY FUNCTIONS ============
@@ -835,6 +850,8 @@ export function canAccessRoute(user: PermissionUser, route: string): boolean {
     "/dealer-rebates": "menu.dealerRebates",
     "/dunlop-reporting": "menu.dunlopReporting",
     "/tools/wtd-commission": "menu.wtdCommission",
+    "/tools/vault": "menu.vault",
+    "/tools/credentials": "menu.vault",
   };
 
   // Check exact match first

@@ -908,6 +908,8 @@ export default defineSchema({
     locationId: v.id("locations"),
     status: v.string(), // "available" | "assigned" | "maintenance" | "lost" | "retired"
     assignedTo: v.optional(v.id("personnel")),
+    assignedName: v.optional(v.string()), // Typed checkout name when no personnel row matches
+    assignedHolderId: v.optional(v.id("scannerFloorHolders")),
     assignedAt: v.optional(v.number()),
     lastMaintenanceDate: v.optional(v.string()),
     purchaseDate: v.optional(v.string()),
@@ -1058,6 +1060,18 @@ export default defineSchema({
       }),
     ),
   }).index("by_scanner", ["scannerId"]),
+
+  // Floor checkout names. Warehouse scanners are handed to people who are not
+  // in `personnel` and often never will be. One row per typed name at a site.
+  scannerFloorHolders: defineTable({
+    name: v.string(),
+    normalizedName: v.string(),
+    locationId: v.id("locations"),
+    createdAt: v.number(),
+    createdBy: v.id("users"),
+  })
+    .index("by_location", ["locationId"])
+    .index("by_location_name", ["locationId", "normalizedName"]),
 
   // Pickers (order picking devices/equipment)
   pickers: defineTable({
@@ -2105,6 +2119,114 @@ export default defineSchema({
     .index("by_department", ["department"])
     .index("by_locationId", ["locationId"]),
 
+  // ============ ASSET INVENTORY (tagged-gear register) ============
+  // Separate from the existing `equipment` table (computers, passwords, reports).
+  // Do not read, write, or migrate those rows here. Identity is assetId
+  // (IET-PC-000042, …). locationId is the inventory site code (loc-w08),
+  // not Convex locations._id. No passwords, remote codes, or other secrets.
+  inventoryAssets: defineTable({
+    schemaVersion: v.string(),
+    assetId: v.string(),
+    assetType: v.string(),
+    status: v.string(),
+    manufacturer: v.optional(v.string()),
+    model: v.optional(v.string()),
+    serialNumber: v.optional(v.string()),
+    companyAssetTag: v.optional(v.string()),
+    description: v.optional(v.string()),
+    locationId: v.string(),
+    departmentId: v.optional(v.string()),
+    legalEntityId: v.optional(v.string()),
+    assignedToPersonnelId: v.optional(v.id("personnel")),
+    assignedToDisplayName: v.optional(v.string()),
+    ownership: v.optional(v.object({
+      type: v.optional(v.string()),
+      holderName: v.optional(v.string()),
+      notes: v.optional(v.string()),
+    })),
+    acquisition: v.optional(v.object({
+      vendor: v.optional(v.string()),
+      purchaseOrder: v.optional(v.string()),
+      invoiceNumber: v.optional(v.string()),
+      purchasedOn: v.optional(v.string()),
+      cost: v.optional(v.object({
+        amount: v.number(),
+        currency: v.string(),
+      })),
+      notes: v.optional(v.string()),
+    })),
+    warranty: v.optional(v.object({
+      provider: v.optional(v.string()),
+      coverage: v.optional(v.string()),
+      startsOn: v.optional(v.string()),
+      endsOn: v.optional(v.string()),
+      notes: v.optional(v.string()),
+    })),
+    lifecycle: v.optional(v.object({
+      orderedOn: v.optional(v.string()),
+      receivedOn: v.optional(v.string()),
+      inventoriedOn: v.optional(v.string()),
+      deployedOn: v.optional(v.string()),
+      retiredOn: v.optional(v.string()),
+      disposedOn: v.optional(v.string()),
+    })),
+    notes: v.optional(v.string()),
+    computer: v.optional(v.any()),
+    printer: v.optional(v.any()),
+    scanner: v.optional(v.any()),
+    networkDevice: v.optional(v.any()),
+    monitor: v.optional(v.any()),
+    mobileDevice: v.optional(v.any()),
+    materialHandling: v.optional(v.any()),
+    createdBy: v.id("users"),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+  })
+    .index("by_assetId", ["assetId"])
+    .index("by_type", ["assetType"])
+    .index("by_status", ["status"])
+    .index("by_locationId", ["locationId"])
+    .index("by_serialNumber", ["serialNumber"])
+    .index("by_assigned", ["assignedToPersonnelId"]),
+
+  inventoryAssetEvents: defineTable({
+    schemaVersion: v.string(),
+    eventId: v.string(),
+    assetId: v.string(),
+    eventType: v.string(),
+    occurredAt: v.number(),
+    locationId: v.optional(v.string()),
+    fromLocationId: v.optional(v.string()),
+    toLocationId: v.optional(v.string()),
+    fromStatus: v.optional(v.string()),
+    toStatus: v.optional(v.string()),
+    actorUserId: v.optional(v.id("users")),
+    assignedToPersonnelId: v.optional(v.id("personnel")),
+    notes: v.optional(v.string()),
+  })
+    .index("by_eventId", ["eventId"])
+    .index("by_assetId", ["assetId"])
+    .index("by_asset_occurred", ["assetId", "occurredAt"]),
+
+  inventorySequences: defineTable({
+    code: v.string(),
+    nextValue: v.number(),
+  })
+    .index("by_code", ["code"]),
+
+  // Known make/model rows for the Add tab (PythonAnywhere catalog).
+  inventoryCatalog: defineTable({
+    catalogId: v.string(),
+    assetType: v.string(),
+    manufacturer: v.optional(v.string()),
+    model: v.optional(v.string()),
+    description: v.optional(v.string()),
+    kind: v.optional(v.string()),
+    updatedAt: v.number(),
+  })
+    .index("by_catalogId", ["catalogId"])
+    .index("by_type", ["assetType"]),
+
   // ============ QUICKBOOKS DESKTOP INTEGRATION ============
   // QuickBooks connection configuration
   qbConnection: defineTable({
@@ -2640,8 +2762,157 @@ export default defineSchema({
     .index("by_uploaded_by", ["uploadedBy"])
     .index("by_s3key_program", ["s3Key", "program"]),
 
+  // ============ IECENTRAL VAULT ============
+  // Per-user authenticator for Tools → Vault. One row per IECentral user.
+  vaultMfa: defineTable({
+    userId: v.id("users"),
+    secret: v.string(),
+    enrolledAt: v.number(),
+    lastTotpStep: v.optional(v.number()),
+    unlockedUntil: v.optional(v.number()),
+    failedAttempts: v.optional(v.number()),
+  }).index("by_user", ["userId"]),
+
+  // One login per row. Visibility is owner plus vaultShares, not every vault user.
+  vaultLogins: defineTable({
+    createdBy: v.id("users"),
+    title: v.string(),
+    username: v.string(),
+    url: v.string(),
+    password: v.string(),
+    notes: v.string(),
+    ownerNotes: v.string(),
+    kind: v.optional(v.string()),
+    site: v.optional(v.string()),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+  })
+    .index("by_owner", ["createdBy"])
+    .index("by_kind", ["kind"])
+    .index("by_kind_site", ["kind", "site"]),
+
+  // GitHub-style access on a login. Read can view. Write can change. Owner manages this list.
+  vaultShares: defineTable({
+    loginId: v.id("vaultLogins"),
+    userId: v.id("users"),
+    access: v.union(v.literal("read"), v.literal("write")),
+    grantedBy: v.id("users"),
+    createdAt: v.number(),
+  })
+    .index("by_login", ["loginId"])
+    .index("by_user", ["userId"])
+    .index("by_login_user", ["loginId", "userId"]),
+
+  // Who changed a login. Summaries never store the password value.
+  vaultHistory: defineTable({
+    loginId: v.id("vaultLogins"),
+    loginTitle: v.string(),
+    actorId: v.id("users"),
+    actorName: v.string(),
+    action: v.string(),
+    summary: v.string(),
+    createdAt: v.number(),
+  }).index("by_login", ["loginId"]),
+
+  // Per-browser unlock. Hash only; the raw token stays in that browser.
+  vaultSessions: defineTable({
+    userId: v.id("users"),
+    tokenHash: v.string(),
+    expiresAt: v.number(),
+    createdAt: v.number(),
+  })
+    .index("by_user", ["userId"])
+    .index("by_tokenHash", ["tokenHash"]),
+
+  // Unlock, failed unlock, open/show/copy (General and Shared), lock-all, authenticator reset, Admin/None.
+  vaultAudit: defineTable({
+    actorId: v.id("users"),
+    actorName: v.string(),
+    action: v.string(),
+    loginId: v.optional(v.id("vaultLogins")),
+    loginTitle: v.optional(v.string()),
+    targetUserId: v.optional(v.id("users")),
+    targetName: v.optional(v.string()),
+    summary: v.string(),
+    createdAt: v.number(),
+  })
+    .index("by_createdAt", ["createdAt"])
+    .index("by_login", ["loginId"]),
+
+  // Admin-editable Vault catalog layout (sections and empty slots). Not passwords.
+  vaultCatalogState: defineTable({
+    key: v.string(),
+    seeded: v.boolean(),
+    /** Extra empty computers per site. Defaults live in SITE_DESK_COUNTS. */
+    deskCounts: v.optional(v.record(v.string(), v.number())),
+    updatedAt: v.number(),
+  }).index("by_key", ["key"]),
+
+  vaultCatalogSections: defineTable({
+    title: v.string(),
+    hint: v.string(),
+    order: v.number(),
+    seedKey: v.optional(v.string()),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+  }).index("by_order", ["order"]),
+
+  vaultCatalogItems: defineTable({
+    sectionId: v.id("vaultCatalogSections"),
+    kind: v.string(),
+    label: v.string(),
+    url: v.string(),
+    placement: v.union(v.literal("card"), v.literal("repeatable"), v.literal("site")),
+    sites: v.optional(v.array(v.string())),
+    order: v.number(),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+  })
+    .index("by_section", ["sectionId"])
+    .index("by_kind", ["kind"]),
+
+  // Who can see a General section. Sites uses `site` so a manager only gets one store.
+  vaultCatalogGrants: defineTable({
+    sectionKey: v.string(),
+    userId: v.id("users"),
+    site: v.optional(v.string()),
+    grantedBy: v.id("users"),
+    createdAt: v.number(),
+  })
+    .index("by_section", ["sectionKey"])
+    .index("by_user", ["userId"])
+    .index("by_section_user", ["sectionKey", "userId"])
+    .index("by_section_site", ["sectionKey", "site"]),
+
+  // Developer-only add/remove trail for General. Not shown in the app. Never stores a password or notes.
+  vaultCatalogLog: defineTable({
+    action: v.union(v.literal("added"), v.literal("removed")),
+    actorId: v.id("users"),
+    actorName: v.string(),
+    sectionKey: v.string(),
+    sectionTitle: v.string(),
+    title: v.string(),
+    username: v.string(),
+    url: v.string(),
+    kind: v.optional(v.string()),
+    site: v.optional(v.string()),
+    loginId: v.optional(v.string()),
+    createdAt: v.number(),
+  }).index("by_created", ["createdAt"]),
+
+  // Per-user hearts. Favoriting a shared login does not favorite it for anyone else.
+  vaultFavorites: defineTable({
+    userId: v.id("users"),
+    loginId: v.id("vaultLogins"),
+    createdAt: v.number(),
+  })
+    .index("by_user", ["userId"])
+    .index("by_user_login", ["userId", "loginId"])
+    .index("by_login", ["loginId"]),
+
   // ============ DEVELOPMENT CREDENTIALS ============
-  // Secure storage for API keys, deploy keys, and other credentials (Development team only)
+  // API keys, deploy keys, and other service credentials (Development team only).
+  // Not the IECentral Vault. Vault logins live in vaultLogins.
   credentials: defineTable({
     name: v.string(), // Display name (e.g., "Convex Deploy Key - Prod")
     service: v.string(), // Service name (e.g., "Convex", "Vercel", "AWS", "Stripe")
@@ -3814,4 +4085,16 @@ export default defineSchema({
     .index("by_status", ["status"])
     .index("by_created", ["createdAt"])
     .index("by_location", ["locationId"]),
+
+  // Scanner Fleet usage hotfix — button clicks + IECentral logins, named.
+  scannerFleetUsage: defineTable({
+    action: v.string(),
+    userId: v.id("users"),
+    userName: v.string(),
+    userEmail: v.optional(v.string()),
+    createdAt: v.number(),
+  })
+    .index("by_action", ["action"])
+    .index("by_user", ["userId"])
+    .index("by_created", ["createdAt"]),
 });

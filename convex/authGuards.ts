@@ -20,6 +20,8 @@
  * "Unauthorized" message instead of a silent no-op.
  */
 
+import { canMutateScannerFleet } from "../lib/scanners/access";
+import { vaultCanReset, vaultGranted } from "../lib/vault/access";
 import type { Id } from "./_generated/dataModel";
 import type { QueryCtx } from "./_generated/server";
 
@@ -173,6 +175,35 @@ export function tierOf(role: string): number {
 }
 
 /**
+ * Scanner Fleet writes. Feature permission equipment.scannerFleet (Users →
+ * Edit → Feature Permissions) plus Assigned locations on that screen.
+ */
+export async function requireScannerFleetManage(
+  ctx: AnyCtx,
+  requestingUserId: Id<"users">,
+  locationId: Id<"locations">,
+): Promise<void> {
+  const user = await ctx.db.get(requestingUserId);
+  if (!user) {
+    throw new Error("Unauthorized: requesting user not found");
+  }
+  if (user.isActive === false) {
+    throw new Error("Unauthorized: account is inactive");
+  }
+  const result = canMutateScannerFleet({
+    user: {
+      role: user.role,
+      managedLocationIds: user.managedLocationIds,
+      permissionOverrides: user.permissionOverrides,
+    },
+    site: locationId,
+  });
+  if (!result.ok) {
+    throw new Error(result.reason);
+  }
+}
+
+/**
  * Throws unless the requesting user is active and at or above `minTier`.
  * Use to match a page's `<Protected minTier={n}>` gate on the server so a
  * query/mutation can't be called by lower-tier users (or anonymously).
@@ -195,4 +226,38 @@ export async function requireMinTier(
       `Unauthorized: this action requires tier ${minTier}+ (you are ${user.role}, tier ${tier})`,
     );
   }
+}
+
+/**
+ * Throws unless the requesting user has Password Vault (Basic/Admin, or Users override).
+ */
+export async function requireVaultAccess(
+  ctx: AnyCtx,
+  requestingUserId: Id<"users">,
+) {
+  const user = await ctx.db.get(requestingUserId);
+  if (!user) {
+    throw new Error("Unauthorized: requesting user not found");
+  }
+  if (user.isActive === false) {
+    throw new Error("Unauthorized: account is inactive");
+  }
+  if (!vaultGranted(user)) {
+    throw new Error("Unauthorized: Vault access is not granted for this account");
+  }
+  return user;
+}
+
+/**
+ * Throws unless the requesting user can reset another person's authenticator.
+ */
+export async function requireVaultReset(
+  ctx: AnyCtx,
+  requestingUserId: Id<"users">,
+) {
+  const user = await requireVaultAccess(ctx, requestingUserId);
+  if (!vaultCanReset(user)) {
+    throw new Error("Unauthorized: resetting authenticators requires admin Vault access");
+  }
+  return user;
 }

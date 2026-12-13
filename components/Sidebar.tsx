@@ -11,6 +11,26 @@ import { useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import { usePermissions } from "@/lib/usePermissions";
 import { useAppearance, type Appearance } from "@/app/appearance-context";
+import VaultIcon from "@/app/tools/vault/VaultIcon";
+
+function SidebarItemIcon({
+  href,
+  icon,
+  className,
+}: {
+  href: string;
+  icon: string;
+  className: string;
+}) {
+  if (href === "/tools/vault" || href === "/tools/credentials") {
+    return <VaultIcon className={className} size={16} strokeWidth={2} />;
+  }
+  return (
+    <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d={icon} />
+    </svg>
+  );
+}
 
 interface NavItem {
   href: string;
@@ -100,7 +120,7 @@ const NAV_GROUPS: NavGroup[] = [
       { href: "/daily-log", label: "Daily Log", icon: "M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" },
       { href: "/reports", label: "Reports", icon: "M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" },
       { href: "/reports/upload", label: "Upload Reports", icon: "M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" },
-      { href: "/settings/credentials", label: "Credentials", icon: "M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z" },
+      { href: "/tools/vault", label: "Password Vault", icon: "M6.25 3.75h11.5A2.25 2.25 0 0120 6v12a2.25 2.25 0 01-2.25 2.25H6.25A2.25 2.25 0 014 18V6a2.25 2.25 0 012.25-2.25z M5.2 8v2.4 M5.2 13.6v2.4 M15 12.5a3.4 3.4 0 11-6.8 0 3.4 3.4 0 016.8 0z M12.15 12.5a1.15 1.15 0 11-2.3 0 1.15 1.15 0 012.3 0z M14.6 12.5h3.4 M18 10.8v3.4" },
       { href: "/scratch", label: "Scratchpad", icon: "M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" },
       { href: "https://tiretrack-admin.vercel.app", label: "TireTrack Admin", icon: "M8 9l3 3-3 3m5 0h3M5 20h14a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z", external: true },
       { href: "http://34.228.222.11/classic", label: "IE Price System", icon: "M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z", external: true },
@@ -129,13 +149,41 @@ const NAV_GROUPS: NavGroup[] = [
 // Tech department emails for Tech Wizard access
 const TECH_EMAILS = ["iulia.curtui@evozon.com", "nick@ietires.com", "nquinn@ietires.com"];
 
+export function SidebarMenuButton() {
+  const { toggle, isOpen, desktopDocked } = useSidebar();
+  if (desktopDocked) return null;
+  return (
+    <button
+      type="button"
+      onClick={toggle}
+      aria-label="Open menu"
+      aria-expanded={isOpen}
+      tabIndex={isOpen ? -1 : 0}
+      className={`ie-sidebar-menu-btn flex h-10 w-10 shrink-0 items-center justify-center rounded-full border theme-border-secondary bg-[var(--bg-tertiary)] text-[var(--text-primary)] hover:bg-[var(--bg-hover)]${isOpen ? " is-away" : ""}`}
+    >
+      <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden>
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
+      </svg>
+    </button>
+  );
+}
+
+function FloatingHamburger() {
+  const pathname = usePathname();
+  if (pathname.startsWith("/tools/vault") || pathname.startsWith("/tools/credentials")) return null;
+  return (
+    <div className="fixed top-3 left-3 z-[60] hidden lg:block">
+      <SidebarMenuButton />
+    </div>
+  );
+}
 
 export default function Sidebar() {
   const pathname = usePathname();
   const { user, logout, canViewPersonnel, canViewShifts, canManageTimeOff, canAccessDepartmentPortal } = useAuth();
   const { theme } = useTheme();
   const { appearance } = useAppearance();
-  const { isOpen, close } = useSidebar();
+  const { isOpen, close, desktopDocked } = useSidebar();
   const [openGroups, setOpenGroups] = useState<string[]>([]); // All closed by default
   const permissions = usePermissions();
 
@@ -222,25 +270,25 @@ export default function Sidebar() {
 
   return (
     <>
-      {/* Mobile overlay */}
-      {isOpen && (
-        <div
-          className="fixed inset-0 bg-black/50 backdrop-blur-sm z-40 lg:hidden"
-          onClick={close}
-        />
-      )}
+      <FloatingHamburger />
+      <div
+        className={`ie-sidebar-scrim ${desktopDocked ? "lg:hidden" : ""}${isOpen ? " is-on" : ""}`}
+        onClick={close}
+        aria-hidden={!isOpen}
+      />
 
-      {/* Sidebar */}
       <aside
         className={`
-          fixed lg:static inset-y-0 left-0 z-50
+          ie-sidebar-drawer
+          ${desktopDocked ? "ie-sidebar-docked" : ""}
+          fixed inset-y-0 left-0 z-50
+          ${desktopDocked ? "lg:static" : ""}
           w-64 border-r flex flex-col theme-sidebar
-          transform transition-transform duration-300 ease-in-out
-          ${isOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"}
+          ${isOpen ? "is-open translate-x-0" : desktopDocked ? "-translate-x-full lg:translate-x-0" : "-translate-x-full"}
           ${appearance === "pipboy" ? "!bg-[#091209] !border-[rgba(0,255,65,0.2)]"
             : appearance === "amber" ? "!bg-[#1a1000] !border-[rgba(255,176,0,0.15)]"
             : appearance === "dracula" ? "!bg-[#21222c] !border-[#44475a]"
-            : isDark ? "bg-slate-800/95 lg:bg-slate-800/50 border-slate-700" : "bg-white border-gray-200"}
+            : isDark ? `${desktopDocked ? "bg-slate-800/95 lg:bg-slate-800/50" : "bg-slate-800"} border-slate-700` : "bg-white border-gray-200"}
         `}
       >
         {/* Logo */}
@@ -258,12 +306,14 @@ export default function Sidebar() {
               BETA
             </span>
           </div>
-          {/* Close button for mobile */}
+          {/* Close button when the sidebar is a drawer */}
           <button
+            type="button"
             onClick={close}
-            className={`lg:hidden p-2 rounded-lg transition-colors ${isDark ? "text-slate-400 hover:text-white hover:bg-slate-700" : "text-gray-400 hover:text-gray-600 hover:bg-gray-100"}`}
+            aria-label="Close menu"
+            className={`ie-sidebar-dismiss ${desktopDocked ? "lg:hidden" : ""} p-2 rounded-lg ${isDark ? "text-slate-400 hover:text-white hover:bg-slate-700" : "text-gray-400 hover:text-gray-600 hover:bg-gray-100"}`}
           >
-            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden>
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
             </svg>
           </button>
@@ -421,7 +471,12 @@ export default function Sidebar() {
                 { permKey: "menu.docHub", href: "/documents", label: "Documents", icon: "M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" },
                 // { permKey: "menu.calendar", href: "/calendar", label: "Calendar", icon: "M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" },
                 { permKey: "menu.messages", href: "/messages", label: "Messages", icon: "M8 10h.01M12 10h.01M16 10h.01M21 12a8 8 0 01-11.5 7.2L3 21l1.8-5.5A8 8 0 1121 12z" },
-              ]).filter((m) => user?.permissionOverrides?.[m.permKey] === true).map((m) => (
+                { permKey: "menu.vault", href: "/tools/vault", label: "Password Vault", icon: "M6.25 3.75h11.5A2.25 2.25 0 0120 6v12a2.25 2.25 0 01-2.25 2.25H6.25A2.25 2.25 0 014 18V6a2.25 2.25 0 012.25-2.25z" },
+              ]).filter((m) =>
+                m.permKey === "menu.vault"
+                  ? permissions.hasPermission(m.permKey)
+                  : user?.permissionOverrides?.[m.permKey] === true
+              ).map((m) => (
                 <Link
                   key={m.permKey}
                   href={m.href}
@@ -432,9 +487,7 @@ export default function Sidebar() {
                       : isDark ? "text-slate-400 hover:bg-slate-700/50 hover:text-white" : "text-gray-600 hover:bg-gray-100 hover:text-gray-900"
                   }`}
                 >
-                  <svg className="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d={m.icon} />
-                  </svg>
+                  <SidebarItemIcon href={m.href} icon={m.icon} className="w-5 h-5 flex-shrink-0" />
                   <span className="font-medium text-sm sm:text-base">{m.label}</span>
                 </Link>
               ))}
@@ -650,7 +703,8 @@ export default function Sidebar() {
                 "/daily-log": permissions.menu.dailyLog,
                 "/reports": permissions.menu.reports,
                 "/reports/upload": permissions.menu.reportUpload,
-                "/settings/credentials": tier >= 5,
+                "/tools/vault": permissions.menu.vault,
+                "/tools/credentials": permissions.menu.vault,
                 "/suggestions": permissions.menu.suggestions,
                 // Training
                 "/training": permissions.menu.training,
@@ -742,19 +796,11 @@ export default function Sidebar() {
                       }`;
                       const iconAndLabel = (
                         <>
-                          <svg
+                          <SidebarItemIcon
+                            href={item.href}
+                            icon={item.icon}
                             className="w-4 h-4 flex-shrink-0"
-                            fill="none"
-                            stroke="currentColor"
-                            viewBox="0 0 24 24"
-                          >
-                            <path
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                              strokeWidth={2}
-                              d={item.icon}
-                            />
-                          </svg>
+                          />
                           <span className="truncate">{item.label}</span>
                           {item.external && (
                             <svg className="w-3 h-3 ml-auto flex-shrink-0 opacity-50" fill="none" stroke="currentColor" viewBox="0 0 24 24">

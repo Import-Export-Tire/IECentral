@@ -125,6 +125,7 @@ export function usePermissions(): UsePermissionsResult {
       create: false,
       edit: false,
       assign: false,
+      scannerFleet: false,
       viewAgreements: false,
       createAgreements: false,
       manageQRCodes: false,
@@ -198,6 +199,8 @@ export function usePermissions(): UsePermissionsResult {
   const permissionUser: PermissionUser = {
     _id: user._id,
     role: user.role,
+    email: user.email,
+    name: user.name,
     managedLocationIds: user.managedLocationIds as Id<"locations">[] | undefined,
     managedDepartments: user.managedDepartments,
     requiresDailyLog: user.requiresDailyLog,

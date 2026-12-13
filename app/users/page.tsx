@@ -15,6 +15,18 @@ import {
   type PermissionOverrides,
   GRANTABLE_EMPLOYEE_MODULES,
 } from "@/lib/permissions";
+import {
+  VAULT_ACCESS_LABELS,
+  VAULT_ACCESS_LEVELS,
+  VAULT_ADMIN_PERMISSION,
+  VAULT_PERMISSION,
+  applyVaultAccessLevel,
+  isVaultFeaturePermission,
+  vaultAccessDefault,
+  vaultAccessIsOverridden,
+  vaultAccessLevel,
+  type VaultAccessLevel,
+} from "@/lib/vault/access";
 
 interface User {
   _id: Id<"users">;
@@ -115,6 +127,8 @@ function UsersContent() {
     const tempUser: PermissionUser = {
       _id: selectedUser._id,
       role: editForm.role,
+      email: editForm.email,
+      name: editForm.name,
       managedLocationIds: editForm.managedLocationIds,
       managedDepartments: editForm.managedDepartments,
       requiresDailyLog: editForm.requiresDailyLog,
@@ -122,7 +136,7 @@ function UsersContent() {
       isPayrollProcessor: editForm.isPayrollProcessor,
     };
     return getRoleDefaults(tempUser);
-  }, [selectedUser, editForm.role, editForm.managedLocationIds, editForm.managedDepartments, editForm.requiresDailyLog, editForm.isFinalTimeApprover, editForm.isPayrollProcessor]);
+  }, [selectedUser, editForm.role, editForm.email, editForm.name, editForm.managedLocationIds, editForm.managedDepartments, editForm.requiresDailyLog, editForm.isFinalTimeApprover, editForm.isPayrollProcessor]);
 
   // Toggle a permission override: cycles through default → granted → denied → default
   const togglePermissionOverride = (permKey: string) => {
@@ -164,10 +178,39 @@ function UsersContent() {
   // Count overrides for a category
   const getCategoryOverrideCount = (categoryKey: string): number => {
     return ALL_PERMISSIONS
-      .filter(p => p.category === categoryKey)
+      .filter(p => p.category === categoryKey && !isVaultFeaturePermission(p.key))
       .filter(p => p.key in editForm.permissionOverrides)
       .length;
   };
+
+  const setVaultAccess = (level: VaultAccessLevel) => {
+    setEditForm(prev => ({
+      ...prev,
+      permissionOverrides: applyVaultAccessLevel(
+        prev.permissionOverrides,
+        {
+          menu: editRoleDefaults[VAULT_PERMISSION] ?? false,
+          admin: editRoleDefaults[VAULT_ADMIN_PERMISSION] ?? false,
+        },
+        level,
+      ),
+    }));
+  };
+
+  const vaultAccessUser = {
+    role: editForm.role,
+    email: editForm.email,
+    name: editForm.name,
+    permissionOverrides: editForm.permissionOverrides,
+  };
+  const vaultLevel = vaultAccessLevel(vaultAccessUser);
+  const vaultOverridden = vaultAccessIsOverridden(vaultAccessUser);
+  const vaultDefaultLabel = VAULT_ACCESS_LABELS[vaultAccessDefault(vaultAccessUser)];
+  const showVaultAccessRow =
+    !permissionSearch ||
+    permissionSearch.toLowerCase().includes("vault") ||
+    permissionSearch.toLowerCase().includes("password") ||
+    permissionSearch.toLowerCase().includes("basic");
 
   // Apply role template (clear all overrides)
   const clearAllOverrides = () => {
@@ -178,7 +221,7 @@ function UsersContent() {
   const bulkSetCategory = (categoryKey: string, action: "grantAll" | "denyAll" | "clearOverrides") => {
     setEditForm(prev => {
       const overrides = { ...prev.permissionOverrides };
-      const catPerms = ALL_PERMISSIONS.filter(p => p.category === categoryKey);
+      const catPerms = ALL_PERMISSIONS.filter(p => p.category === categoryKey && !isVaultFeaturePermission(p.key));
       for (const p of catPerms) {
         if (action === "clearOverrides") {
           delete overrides[p.key];
@@ -271,7 +314,7 @@ function UsersContent() {
       isActive: editForm.isActive,
       requiresDailyLog: editForm.requiresDailyLog,
       reportsTo: editForm.reportsTo,
-      managedLocationIds: (editForm.role === "warehouse_manager" || editForm.role === "retail_store_manager") ? editForm.managedLocationIds : undefined,
+      managedLocationIds: (editForm.role === "warehouse_manager" || editForm.role === "retail_store_manager" || getEffectivePermission("equipment.scannerFleet").value) ? editForm.managedLocationIds : undefined,
       managedDepartments: editForm.role === "department_manager" ? editForm.managedDepartments : undefined,
       isFinalTimeApprover: editForm.isFinalTimeApprover,
       isPayrollProcessor: editForm.isPayrollProcessor,
@@ -1017,7 +1060,7 @@ function UsersContent() {
                       </select>
                     </div>
 
-                    {(editForm.role === "warehouse_manager" || editForm.role === "retail_store_manager") && (
+                    {(editForm.role === "warehouse_manager" || editForm.role === "retail_store_manager" || getEffectivePermission("equipment.scannerFleet").value) && (
                       <div>
                         <label className="block text-xs font-medium theme-text-secondary mb-1">Assigned locations</label>
                         <div className="max-h-32 overflow-y-auto theme-bg-card rounded-lg p-2 border theme-border-primary space-y-1">
@@ -1034,7 +1077,18 @@ function UsersContent() {
                           ))}
                         </div>
                         {editForm.managedLocationIds.length === 0 && (
-                          <p className="text-amber-600 text-[11px] mt-1">No locations selected — shift planning will be empty.</p>
+                          <>
+                            {(editForm.role === "warehouse_manager" || editForm.role === "retail_store_manager") && (
+                              <p className="text-amber-600 text-[11px] mt-1">
+                                No locations selected — shift planning will be empty.
+                              </p>
+                            )}
+                            {getEffectivePermission("equipment.scannerFleet").value && (
+                              <p className="text-amber-600 text-[11px] mt-1">
+                                No locations selected — they can change scanners at every warehouse. Check one to limit them and open that warehouse first.
+                              </p>
+                            )}
+                          </>
                         )}
                       </div>
                     )}
@@ -1098,7 +1152,7 @@ function UsersContent() {
                   <div>
                     <h3 className="text-xs font-semibold theme-text-tertiary uppercase tracking-wider">Feature Permissions</h3>
                     <p className="text-[11px] theme-text-muted mt-0.5">
-                      Role defaults shown by default. Click a row to override (grant/deny on top of the role).
+                      Role defaults shown by default. Click a row to override (grant/deny on top of the role). Password Vault is Basic for everyone, Admin for Connor, Cass, and Terry, and None only when an admin turns it off.
                     </p>
                   </div>
                   <div className="flex items-center gap-1.5 flex-wrap">
@@ -1155,9 +1209,46 @@ function UsersContent() {
                 </div>
 
                 <div className="space-y-2">
+                  {showVaultAccessRow ? (
+                      <div className="theme-bg-card rounded-xl border theme-border-secondary overflow-hidden">
+                        <div className="flex items-center gap-3 px-3 py-2.5">
+                          <span className="flex-1 min-w-0">
+                            <span className="flex items-center gap-2 flex-wrap">
+                              <span className={`text-sm ${vaultOverridden ? "theme-text-primary font-medium" : "theme-text-secondary"}`}>
+                                Password Vault
+                              </span>
+                              <span className={`text-[10px] px-1.5 py-0.5 rounded-full ${
+                                vaultOverridden ? "bg-[#007AFF]/15 text-[#007AFF]" : "theme-bg-secondary theme-text-muted"
+                              }`}>
+                                {vaultOverridden ? VAULT_ACCESS_LABELS[vaultLevel] : `default: ${vaultDefaultLabel}`}
+                              </span>
+                            </span>
+                            <span className="block text-[11px] theme-text-muted mt-0.5">
+                              Admin edits General and can reset authenticators. Basic is the default and sees the same company catalog, plus Personal and Shared. None hides Password Vault.
+                            </span>
+                          </span>
+                          <div className="flex items-center rounded-full theme-bg-secondary p-0.5 shrink-0">
+                            {VAULT_ACCESS_LEVELS.map((option) => (
+                              <button
+                                type="button"
+                                key={option}
+                                onClick={() => setVaultAccess(option)}
+                                className={`px-2.5 py-1 text-[11px] font-medium rounded-full transition-colors ${
+                                  vaultLevel === option
+                                    ? "bg-[#007AFF] text-white"
+                                    : "theme-text-secondary hover:theme-text-primary"
+                                }`}
+                              >
+                                {VAULT_ACCESS_LABELS[option]}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      </div>
+                  ) : null}
                   {PERMISSION_CATEGORIES.map((cat) => {
                     const searchLower = permissionSearch.toLowerCase();
-                    const allCatPerms = ALL_PERMISSIONS.filter(p => p.category === cat.key);
+                    const allCatPerms = ALL_PERMISSIONS.filter(p => p.category === cat.key && !isVaultFeaturePermission(p.key));
                     const catPerms = allCatPerms.filter(p => (
                       !permissionSearch || p.label.toLowerCase().includes(searchLower) || p.description.toLowerCase().includes(searchLower)
                     ));

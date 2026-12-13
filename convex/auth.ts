@@ -2,6 +2,8 @@ import { query, mutation, internalMutation } from "./_generated/server";
 import { v } from "convex/values";
 import { internal } from "./_generated/api";
 import { requireAdmin } from "./authGuards";
+import { VAULT_ACCESS_LABELS, shouldRevokeVaultSessions, vaultAccessLevel } from "../lib/vault/access";
+import { revokeVaultAccess, writeVaultAudit } from "./vaultGate";
 
 // Number of PBKDF2 iterations
 const PBKDF2_ITERATIONS = 100000;
@@ -144,6 +146,18 @@ export const login = mutation({
       details: `User ${user.name} logged in`,
       timestamp: Date.now(),
     });
+
+    try {
+      await ctx.db.insert("scannerFleetUsage", {
+        action: "login",
+        userId: user._id,
+        userName: user.name,
+        userEmail: user.email,
+        createdAt: Date.now(),
+      });
+    } catch {
+      // Usage tracking must not block login.
+    }
 
     return {
       success: true,
@@ -499,7 +513,35 @@ export const updateUser = mutation({
     // Permission overrides
     if (permissionOverrides !== undefined) cleanUpdates.permissionOverrides = permissionOverrides;
 
+    const target = await ctx.db.get(userId);
+    const beforeLevel = target ? vaultAccessLevel(target) : "none";
     await ctx.db.patch(userId, cleanUpdates);
+    if (target) {
+      const after = {
+        ...target,
+        ...cleanUpdates,
+        permissionOverrides:
+          permissionOverrides !== undefined ? permissionOverrides : target.permissionOverrides,
+        isActive: typeof cleanUpdates.isActive === "boolean" ? cleanUpdates.isActive : target.isActive,
+      };
+      if (shouldRevokeVaultSessions(target, after)) {
+        await revokeVaultAccess(ctx, userId);
+      }
+      if (permissionOverrides !== undefined) {
+        const afterLevel = vaultAccessLevel(after);
+        if (beforeLevel !== afterLevel) {
+          const actor = await ctx.db.get(args.requestingUserId);
+          await writeVaultAudit(ctx, {
+            actorId: args.requestingUserId,
+            actorName: actor?.name || "Someone",
+            action: "access_change",
+            targetUserId: userId,
+            targetName: target.name,
+            summary: `Changed Password Vault access for ${target.name} from ${VAULT_ACCESS_LABELS[beforeLevel]} to ${VAULT_ACCESS_LABELS[afterLevel]}.`,
+          });
+        }
+      }
+    }
     return { success: true };
   },
 });

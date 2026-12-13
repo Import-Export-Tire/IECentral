@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import { useMutation, useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import { Id } from "@/convex/_generated/dataModel";
+import { quietVaultTestCall } from "@/lib/vault/bypass";
+import { takeVaultSessionTokens, withVaultSession } from "@/lib/vault/deviceSession";
 
 export type UserRole = "super_admin" | "admin" | "warehouse_director" | "warehouse_manager" | "department_manager" | "office_manager" | "shift_lead" | "member" | "employee";
 
@@ -109,6 +111,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const loginMutation = useMutation(api.auth.login);
   const invalidateOtherSessions = useMutation(api.auth.invalidateOtherSessions);
+  const lockVault = useMutation(api.vault.lock);
   // While impersonating, the whole app loads the target user instead of the real one.
   const effectiveUserId = impersonation?.targetUserId ?? userId;
   const userData = useQuery(
@@ -117,6 +120,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   );
 
   const performLogout = useCallback(() => {
+    const sessions = takeVaultSessionTokens();
+    const byUser = new Map(sessions.map((row) => [row.userId, row.token]));
+    if (userId && !byUser.has(userId)) byUser.set(userId, "");
+    for (const [id, token] of byUser) {
+      const args = withVaultSession({ userId: id as Id<"users"> }, token);
+      void quietVaultTestCall(() => lockVault(args)).catch(() => {
+        void quietVaultTestCall(() => lockVault({ userId: id as Id<"users"> })).catch(() => {});
+      });
+    }
     setUserId(null);
     localStorage.removeItem("ie_central_user_id");
     localStorage.removeItem("ie_central_session_epoch");
@@ -124,7 +136,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setImpersonation(null);
     hasLoadedUserData.current = false;
     setInitialLoadComplete(true);
-  }, []);
+  }, [lockVault, userId]);
 
   // Load saved session on mount - using localStorage (persists across browser restarts)
   useEffect(() => {
@@ -166,14 +178,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         // If still loading after 5 seconds, the session is likely invalid
         if (userData === undefined && !hasLoadedUserData.current) {
           console.warn("Session validation timed out, clearing invalid session...");
-          localStorage.removeItem("ie_central_user_id");
-          setUserId(null);
-          setInitialLoadComplete(true);
+          performLogout();
         }
       }, 5000);
       return () => clearTimeout(timeout);
     }
-  }, [userId, userData, impersonation]);
+  }, [userId, userData, impersonation, performLogout]);
 
   // Update loading state based on user data
   // Track successful user loads to avoid clearing session during transient null states
@@ -203,12 +213,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         // User ID doesn't match any user in database
         // This can happen if the ID is from a different table/project
         console.warn("Invalid user session detected, clearing...");
-        localStorage.removeItem("ie_central_user_id");
-        setUserId(null);
+        performLogout();
       }
       setInitialLoadComplete(true);
     }
-  }, [userId, userData, impersonation]);
+  }, [userId, userData, impersonation, performLogout]);
 
   // Compute isLoading: true if we haven't completed initial load, OR if we have a userId but query is still loading
   const isLoading = !initialLoadComplete || (effectiveUserId !== null && userData === undefined);
