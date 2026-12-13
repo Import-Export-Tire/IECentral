@@ -72,6 +72,7 @@ const NAV_GROUPS: NavGroup[] = [
     requiresPermission: "viewPersonnel",
     items: [
       { href: "/equipment", label: "Equipment", icon: "M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z" },
+      { href: "/equipment/inventory", label: "Asset Inventory", icon: "M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01" },
       { href: "/equipment/scanners", label: "Scanner Manager", icon: "M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z" },
       { href: "/locations", label: "Locations", icon: "M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z M15 11a3 3 0 11-6 0 3 3 0 016 0z" },
       { href: "/safety-check/manager", label: "Safety Checks", icon: "M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" },
@@ -129,13 +130,40 @@ const NAV_GROUPS: NavGroup[] = [
 // Tech department emails for Tech Wizard access
 const TECH_EMAILS = ["iulia.curtui@evozon.com", "nick@ietires.com", "nquinn@ietires.com"];
 
+export function SidebarMenuButton() {
+  const { toggle, isOpen, desktopDocked } = useSidebar();
+  if (desktopDocked || isOpen) return null;
+  return (
+    <button
+      type="button"
+      onClick={toggle}
+      aria-label="Open menu"
+      aria-expanded={false}
+      className="hidden h-10 w-10 shrink-0 items-center justify-center rounded-full border theme-border-secondary bg-[var(--bg-tertiary)] text-[var(--text-primary)] hover:bg-[var(--bg-hover)] lg:flex"
+    >
+      <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden>
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
+      </svg>
+    </button>
+  );
+}
+
+function FloatingHamburger() {
+  const pathname = usePathname();
+  if (pathname.startsWith("/equipment/inventory")) return null;
+  return (
+    <div className="fixed top-3 left-3 z-[60] hidden lg:block">
+      <SidebarMenuButton />
+    </div>
+  );
+}
 
 export default function Sidebar() {
   const pathname = usePathname();
   const { user, logout, canViewPersonnel, canViewShifts, canManageTimeOff, canAccessDepartmentPortal } = useAuth();
   const { theme } = useTheme();
   const { appearance } = useAppearance();
-  const { isOpen, close } = useSidebar();
+  const { isOpen, close, desktopDocked } = useSidebar();
   const [openGroups, setOpenGroups] = useState<string[]>([]); // All closed by default
   const permissions = usePermissions();
 
@@ -222,10 +250,11 @@ export default function Sidebar() {
 
   return (
     <>
-      {/* Mobile overlay */}
+      <FloatingHamburger />
+      {/* Overlay when the drawer is open (always on mobile; desktop too if undocked) */}
       {isOpen && (
         <div
-          className="fixed inset-0 bg-black/50 backdrop-blur-sm z-40 lg:hidden"
+          className={`fixed inset-0 bg-black/50 backdrop-blur-sm z-40 ${desktopDocked ? "lg:hidden" : ""}`}
           onClick={close}
         />
       )}
@@ -233,10 +262,11 @@ export default function Sidebar() {
       {/* Sidebar */}
       <aside
         className={`
-          fixed lg:static inset-y-0 left-0 z-50
+          fixed inset-y-0 left-0 z-50
+          ${desktopDocked ? "lg:static" : ""}
           w-64 border-r flex flex-col theme-sidebar
           transform transition-transform duration-300 ease-in-out
-          ${isOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"}
+          ${isOpen ? "translate-x-0" : desktopDocked ? "-translate-x-full lg:translate-x-0" : "-translate-x-full"}
           ${appearance === "pipboy" ? "!bg-[#091209] !border-[rgba(0,255,65,0.2)]"
             : appearance === "amber" ? "!bg-[#1a1000] !border-[rgba(255,176,0,0.15)]"
             : appearance === "dracula" ? "!bg-[#21222c] !border-[#44475a]"
@@ -258,10 +288,10 @@ export default function Sidebar() {
               BETA
             </span>
           </div>
-          {/* Close button for mobile */}
+          {/* Close button when the sidebar is a drawer */}
           <button
             onClick={close}
-            className={`lg:hidden p-2 rounded-lg transition-colors ${isDark ? "text-slate-400 hover:text-white hover:bg-slate-700" : "text-gray-400 hover:text-gray-600 hover:bg-gray-100"}`}
+            className={`${desktopDocked ? "lg:hidden" : ""} p-2 rounded-lg transition-colors ${isDark ? "text-slate-400 hover:text-white hover:bg-slate-700" : "text-gray-400 hover:text-gray-600 hover:bg-gray-100"}`}
           >
             <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
@@ -634,6 +664,7 @@ export default function Sidebar() {
                 "/announcements": permissions.menu.announcements,
                 // Equipment
                 "/equipment": permissions.menu.equipment,
+                "/equipment/inventory": permissions.menu.equipment,
                 "/equipment/scanners": permissions.menu.equipment,
                 "/locations": permissions.menu.locations,
                 "/safety-check/manager": permissions.menu.equipment,

@@ -2105,6 +2105,109 @@ export default defineSchema({
     .index("by_department", ["department"])
     .index("by_locationId", ["locationId"]),
 
+  // Asset Inventory. Tagged gear — not the computers table (`equipment`).
+  inventoryAssets: defineTable({
+    schemaVersion: v.string(),
+    assetId: v.string(),
+    assetType: v.string(),
+    status: v.string(),
+    manufacturer: v.optional(v.string()),
+    model: v.optional(v.string()),
+    serialNumber: v.optional(v.string()),
+    companyAssetTag: v.optional(v.string()),
+    description: v.optional(v.string()),
+    locationId: v.string(),
+    departmentId: v.optional(v.string()),
+    legalEntityId: v.optional(v.string()),
+    assignedToPersonnelId: v.optional(v.id("personnel")),
+    assignedToDisplayName: v.optional(v.string()),
+    ownership: v.optional(v.object({
+      type: v.optional(v.string()),
+      holderName: v.optional(v.string()),
+      notes: v.optional(v.string()),
+    })),
+    acquisition: v.optional(v.object({
+      vendor: v.optional(v.string()),
+      purchaseOrder: v.optional(v.string()),
+      invoiceNumber: v.optional(v.string()),
+      purchasedOn: v.optional(v.string()),
+      cost: v.optional(v.object({
+        amount: v.number(),
+        currency: v.string(),
+      })),
+      notes: v.optional(v.string()),
+    })),
+    warranty: v.optional(v.object({
+      provider: v.optional(v.string()),
+      coverage: v.optional(v.string()),
+      startsOn: v.optional(v.string()),
+      endsOn: v.optional(v.string()),
+      notes: v.optional(v.string()),
+    })),
+    lifecycle: v.optional(v.object({
+      orderedOn: v.optional(v.string()),
+      receivedOn: v.optional(v.string()),
+      inventoriedOn: v.optional(v.string()),
+      deployedOn: v.optional(v.string()),
+      retiredOn: v.optional(v.string()),
+      disposedOn: v.optional(v.string()),
+    })),
+    notes: v.optional(v.string()),
+    computer: v.optional(v.any()),
+    printer: v.optional(v.any()),
+    scanner: v.optional(v.any()),
+    networkDevice: v.optional(v.any()),
+    monitor: v.optional(v.any()),
+    mobileDevice: v.optional(v.any()),
+    materialHandling: v.optional(v.any()),
+    createdBy: v.id("users"),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+  })
+    .index("by_assetId", ["assetId"])
+    .index("by_type", ["assetType"])
+    .index("by_status", ["status"])
+    .index("by_locationId", ["locationId"])
+    .index("by_serialNumber", ["serialNumber"])
+    .index("by_assigned", ["assignedToPersonnelId"]),
+
+  inventoryAssetEvents: defineTable({
+    schemaVersion: v.string(),
+    eventId: v.string(),
+    assetId: v.string(),
+    eventType: v.string(),
+    occurredAt: v.number(),
+    locationId: v.optional(v.string()),
+    fromLocationId: v.optional(v.string()),
+    toLocationId: v.optional(v.string()),
+    fromStatus: v.optional(v.string()),
+    toStatus: v.optional(v.string()),
+    actorUserId: v.optional(v.id("users")),
+    assignedToPersonnelId: v.optional(v.id("personnel")),
+    notes: v.optional(v.string()),
+  })
+    .index("by_eventId", ["eventId"])
+    .index("by_assetId", ["assetId"])
+    .index("by_asset_occurred", ["assetId", "occurredAt"]),
+
+  inventorySequences: defineTable({
+    code: v.string(),
+    nextValue: v.number(),
+  })
+    .index("by_code", ["code"]),
+
+  inventoryCatalog: defineTable({
+    catalogId: v.string(),
+    assetType: v.string(),
+    manufacturer: v.optional(v.string()),
+    model: v.optional(v.string()),
+    description: v.optional(v.string()),
+    kind: v.optional(v.string()),
+    updatedAt: v.number(),
+  })
+    .index("by_catalogId", ["catalogId"])
+    .index("by_type", ["assetType"]),
+
   // ============ QUICKBOOKS DESKTOP INTEGRATION ============
   // QuickBooks connection configuration
   qbConnection: defineTable({

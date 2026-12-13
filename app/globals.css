@@ -70,12 +70,18 @@
   --sidebar-active-border: rgba(0, 122, 255, 0.3);
 
   --header-bg: rgba(255, 255, 255, 0.8);
+  --surface-primary: var(--bg-primary);
 
   --input-bg: #f2f2f7;
   --input-border: #c6c6c8;
   --input-focus-border: #007aff;
 
   --card-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+
+  --ui-menu-bg: #ffffff;
+  --ui-menu-border: #e5e5ea;
+  --ui-scroll-thumb: rgba(60, 60, 67, 0.42);
+  --ui-scroll-thumb-hover: rgba(60, 60, 67, 0.62);
 }
 
 .dark {
@@ -107,12 +113,18 @@
   --sidebar-active-border: rgba(6, 182, 212, 0.3);
 
   --header-bg: rgba(15, 23, 42, 0.8);
+  --surface-primary: var(--bg-primary);
 
   --input-bg: rgba(15, 23, 42, 0.5);
   --input-border: #475569;
   --input-focus-border: #06b6d4;
 
   --card-shadow: none;
+
+  --ui-menu-bg: #1e293b;
+  --ui-menu-border: #334155;
+  --ui-scroll-thumb: rgba(255, 255, 255, 0.36);
+  --ui-scroll-thumb-hover: rgba(255, 255, 255, 0.56);
 }
 
 /* ═══════════════════════════════════════════════════════════════
@@ -1148,7 +1160,9 @@ button {
 .pipboy-theme .bg-slate-900, .pipboy-theme .bg-slate-900\/50,
 .pipboy-theme .bg-slate-900\/95, .pipboy-theme .bg-white,
 .pipboy-theme .bg-white\/95, .pipboy-theme .bg-gray-50,
-.pipboy-theme .bg-gray-100 { background-color: var(--pip-panel) !important; }
+.pipboy-theme .bg-gray-100,
+.pipboy-theme .theme-card,
+.pipboy-theme .theme-header { background-color: var(--pip-panel) !important; }
 
 /* Text hierarchy — NOT * selector, targeted */
 .pipboy-theme h1, .pipboy-theme h2, .pipboy-theme h3, .pipboy-theme h4,
@@ -1273,7 +1287,9 @@ button {
 .amber-theme .bg-slate-900, .amber-theme .bg-slate-900\/50,
 .amber-theme .bg-slate-900\/95, .amber-theme .bg-white,
 .amber-theme .bg-white\/95, .amber-theme .bg-gray-50,
-.amber-theme .bg-gray-100 { background-color: var(--amb-panel) !important; }
+.amber-theme .bg-gray-100,
+.amber-theme .theme-card,
+.amber-theme .theme-header { background-color: var(--amb-panel) !important; }
 
 .amber-theme h1, .amber-theme h2, .amber-theme h3, .amber-theme h4,
 .amber-theme p, .amber-theme span, .amber-theme a, .amber-theme label,
@@ -1352,7 +1368,9 @@ button {
 .dracula-theme .bg-slate-900, .dracula-theme .bg-slate-900\/50,
 .dracula-theme .bg-slate-900\/95, .dracula-theme .bg-white,
 .dracula-theme .bg-white\/95, .dracula-theme .bg-gray-50,
-.dracula-theme .bg-gray-100 { background-color: var(--drac-panel) !important; }
+.dracula-theme .bg-gray-100,
+.dracula-theme .theme-card,
+.dracula-theme .theme-header { background-color: var(--drac-panel) !important; }
 
 .dracula-theme h1, .dracula-theme h2, .dracula-theme h3, .dracula-theme h4,
 .dracula-theme p, .dracula-theme span, .dracula-theme a, .dracula-theme label,
@@ -1480,6 +1498,288 @@ button {
   color: var(--text-primary);
 }
 .dark .ui-callout-blue { background: rgba(0,122,255,.14); border-color: rgba(0,122,255,.38); }
+
+/* Shared notice layout — pair with ui-callout-amber/red/green/blue via <Callout>. */
+.ui-callout {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 0.85rem 1rem;
+  border-radius: 16px;
+}
+.ui-callout-icon {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 10px;
+}
+.ui-callout-title {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+.ui-callout-body {
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--text-secondary);
+}
+.ui-callout-amber .ui-callout-icon { background: rgba(255,149,0,.22); color: #c56a00; }
+.ui-callout-amber .ui-callout-title { color: #9a4d00; }
+.dark .ui-callout-amber .ui-callout-icon { color: #ffc266; }
+.dark .ui-callout-amber .ui-callout-title { color: #ffc266; }
+.ui-callout-red .ui-callout-icon { background: rgba(255,59,48,.18); color: #c4271d; }
+.ui-callout-red .ui-callout-title { color: #c4271d; }
+.dark .ui-callout-red .ui-callout-icon { color: #ff8a82; }
+.dark .ui-callout-red .ui-callout-title { color: #ff8a82; }
+.ui-callout-green .ui-callout-icon { background: rgba(52,199,89,.18); color: #1f8f3d; }
+.ui-callout-green .ui-callout-title { color: #1f8f3d; }
+.dark .ui-callout-green .ui-callout-icon { color: #5fe08a; }
+.dark .ui-callout-green .ui-callout-title { color: #5fe08a; }
+.ui-callout-blue .ui-callout-icon { background: rgba(0,122,255,.18); color: #0062cc; }
+.ui-callout-blue .ui-callout-title { color: #0062cc; }
+.dark .ui-callout-blue .ui-callout-icon { color: #6db3ff; }
+.dark .ui-callout-blue .ui-callout-title { color: #6db3ff; }
+
+/* Shared select — custom listbox. Native <select> popups cannot be themed on Windows. */
+.ui-select {
+  position: relative;
+  display: block;
+  min-width: 0;
+}
+.ui-select-trigger {
+  appearance: none;
+  display: flex;
+  width: 100%;
+  min-height: 40px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  margin: 0;
+  padding: 0 2.35rem 0 0.95rem;
+  border: 1px solid var(--input-border);
+  border-radius: 12px;
+  background: var(--input-bg);
+  color: var(--text-primary);
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.3;
+  text-align: left;
+  cursor: pointer;
+  outline: none;
+  box-shadow: none;
+}
+.ui-select-trigger:hover:not(:disabled) {
+  background: var(--bg-secondary);
+}
+.ui-select-trigger:focus,
+.ui-select-trigger:focus-visible,
+.ui-select.is-open .ui-select-trigger {
+  outline: none;
+  background: var(--bg-secondary);
+  border-color: var(--input-focus-border);
+  box-shadow: none;
+}
+.ui-select-trigger:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.ui-select-value {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ui-select-chevron {
+  position: absolute;
+  right: 0.95rem;
+  top: 50%;
+  width: 0.42rem;
+  height: 0.42rem;
+  pointer-events: none;
+  border-right: 2px solid var(--text-tertiary);
+  border-bottom: 2px solid var(--text-tertiary);
+  transform: translateY(-70%) rotate(45deg);
+  transition: transform 0.16s ease;
+}
+.ui-select.is-open .ui-select-chevron {
+  transform: translateY(-30%) rotate(225deg);
+}
+.ui-select-menu {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 0;
+  border: 1px solid var(--ui-menu-border);
+  border-radius: 14px;
+  background-color: var(--ui-menu-bg);
+  color: var(--text-primary);
+  opacity: 1;
+  isolation: isolate;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  color-scheme: light;
+  box-shadow:
+    0 0 0 0.5px rgba(0, 0, 0, 0.06),
+    0 18px 44px -12px rgba(0, 0, 0, 0.32),
+    0 6px 16px -8px rgba(0, 0, 0, 0.12);
+  animation: ui-select-in 0.14s ease;
+}
+.ui-select-menu-list {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  padding: 5px 16px 5px 5px;
+  outline: none;
+}
+.dark .ui-select-menu {
+  color-scheme: dark;
+  border-color: var(--ui-menu-border);
+  box-shadow:
+    0 0 0 0.5px rgba(255, 255, 255, 0.08),
+    0 22px 52px -14px rgba(0, 0, 0, 0.62);
+}
+.light .ui-select-trigger {
+  background-color: #ffffff;
+}
+@keyframes ui-select-in {
+  from { opacity: 0; transform: translateY(-4px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+.ui-select-option {
+  display: flex;
+  width: 100%;
+  min-height: 40px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0 0.75rem;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text-primary);
+  font-size: 14.5px;
+  font-weight: 500;
+  line-height: 1.3;
+  text-align: left;
+  cursor: pointer;
+}
+.ui-select-option-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ui-select-option:hover,
+.ui-select-option.is-active {
+  background-color: color-mix(in srgb, var(--text-primary) 6%, var(--ui-menu-bg));
+}
+.ui-select-option.is-on {
+  background-color: color-mix(in srgb, var(--accent-primary) 16%, var(--ui-menu-bg));
+  font-weight: 650;
+}
+.ui-select-option.is-on.is-active,
+.ui-select-option.is-on:hover {
+  background-color: color-mix(in srgb, var(--accent-primary) 22%, var(--ui-menu-bg));
+}
+
+/* Overlay scroller — inset capsule, not the Windows native bar. */
+.ui-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: var(--ui-scroll-thumb) transparent;
+}
+.ui-scroll::-webkit-scrollbar {
+  width: 12px;
+  height: 12px;
+}
+.ui-scroll::-webkit-scrollbar-button {
+  display: none;
+  width: 0;
+  height: 0;
+}
+.ui-scroll::-webkit-scrollbar-track {
+  margin: 8px 0;
+  background: transparent;
+}
+.ui-scroll::-webkit-scrollbar-thumb {
+  min-height: 36px;
+  border: 4px solid transparent;
+  border-radius: 99px;
+  background-color: var(--ui-scroll-thumb);
+  background-clip: content-box;
+}
+.ui-scroll::-webkit-scrollbar-thumb:hover {
+  border: 4px solid transparent;
+  background-color: var(--ui-scroll-thumb-hover);
+  background-clip: content-box;
+}
+.ui-scroll::-webkit-scrollbar-corner {
+  background: transparent;
+}
+.ui-scroll-overlay {
+  scrollbar-width: none;
+}
+.ui-scroll-overlay::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
+.ui-scroll-track {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 3;
+  width: 14px;
+  touch-action: none;
+  cursor: default;
+}
+.ui-scroll-thumb {
+  position: absolute;
+  right: 4px;
+  width: 6px;
+  border-radius: 99px;
+  background: var(--ui-scroll-thumb);
+  pointer-events: none;
+}
+.ui-scroll-track:hover .ui-scroll-thumb,
+.ui-scroll-track.is-dragging .ui-scroll-thumb {
+  background: var(--ui-scroll-thumb-hover);
+}
+.ui-scroll-track.is-dragging {
+  cursor: grabbing;
+}
+.ui-scroll-area {
+  position: relative;
+  display: flex;
+  min-height: 0;
+  flex: 1 1 0;
+  flex-direction: column;
+  overflow: hidden;
+}
+.ui-scroll-area-view {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+.ui-select-check {
+  flex-shrink: 0;
+  color: var(--accent-primary);
+}
+.ui-select-option:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ui-select-menu { animation: none; }
+  .ui-select-chevron { transition: none; }
+}
 
 /* Button variants not already covered by theme-btn-primary/secondary */
 .ui-btn-ghost {

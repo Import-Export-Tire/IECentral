@@ -70,13 +70,14 @@ const MAIN_MENU: MenuItem[] = [
     ],
   },
   {
-    key: "7", label: "Equipment", description: "Equipment, Locations, Safety Checks, Bin Labels",
+    key: "7", label: "Equipment", description: "Equipment, Asset Inventory, Locations, Safety Checks, Bin Labels",
     children: [
       { key: "1", label: "Equipment", href: "/equipment" },
-      { key: "2", label: "Locations", href: "/locations" },
-      { key: "3", label: "Safety Checks", href: "/safety-check/manager" },
-      { key: "4", label: "Checklist Templates", href: "/settings/safety-checklists" },
-      { key: "5", label: "Bin Labels", href: "/bin-labels" },
+      { key: "2", label: "Asset Inventory", href: "/equipment/inventory" },
+      { key: "3", label: "Locations", href: "/locations" },
+      { key: "4", label: "Safety Checks", href: "/safety-check/manager" },
+      { key: "5", label: "Checklist Templates", href: "/settings/safety-checklists" },
+      { key: "6", label: "Bin Labels", href: "/bin-labels" },
     ],
   },
   {

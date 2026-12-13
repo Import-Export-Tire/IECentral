@@ -810,6 +810,7 @@ export function canAccessRoute(user: PermissionUser, route: string): boolean {
     "/payroll": "menu.payrollApproval",
     "/overtime": "menu.overtime",
     "/equipment": "menu.equipment",
+    "/equipment/inventory": "menu.equipment",
     "/daily-log": "menu.dailyLog",
     "/calendar": "menu.calendar",
     "/messages": "menu.messages",

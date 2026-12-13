@@ -8,3 +8,5 @@ export { Skeleton, default as SkeletonDefault } from "./Skeleton";
 export { usePaginatedList } from "./usePaginatedList";
 export { LoadMoreList, default as LoadMoreListDefault } from "./LoadMoreList";
 export { SearchField, default as SearchFieldDefault } from "./SearchField";
+export { default as Select } from "./Select";
+export { default as ScrollArea } from "./ScrollArea";

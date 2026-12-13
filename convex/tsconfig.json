@@ -20,6 +20,6 @@
     "isolatedModules": true,
     "noEmit": true
   },
-  "include": ["./**/*"],
+  "include": ["./**/*", "../lib/asset-inventory/Models/Register.ts", "../lib/asset-inventory/model.ts"],
   "exclude": ["./_generated"]
 }
