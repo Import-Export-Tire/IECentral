@@ -95,9 +95,6 @@ ConvexProvider
 - Because `vercel.json`'s `buildCommand` runs `npx convex deploy`, **pushing to
   `origin` deploys both the Next.js frontend and the Convex backend** in one
   step. There is no separate Convex deploy step.
-- There is also an AWS Amplify config present (`amplify.yml`,
-  `AMPLIFY_MIGRATION.md`) — legacy/alternate hosting; Vercel is the live path.
-
 ---
 
 ## 2. Authentication

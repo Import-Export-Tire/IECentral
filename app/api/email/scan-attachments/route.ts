@@ -17,16 +17,14 @@ export async function POST(request: NextRequest) {
   let client: InstanceType<typeof ImapFlow> | null = null;
 
   try {
-    // Get the account
-    const accounts = await convex.query(api.email.accounts.listByUser, {
-      userId: "jd711szqxd2fb870qa5cr92nts7xdxxh" as Id<"users">,
-    });
+    const body = await request.json().catch(() => ({}));
+    const userId = body.userId as Id<"users"> | undefined;
+    const imapPassword = body.password;
+    if (!userId) return NextResponse.json({ error: "userId required in body" }, { status: 400 });
+
+    const accounts = await convex.query(api.email.accounts.listByUser, { userId });
     if (!accounts?.length) return NextResponse.json({ error: "No email accounts" });
     const account = accounts[0];
-
-    // Get IMAP password from request body
-    const body = await request.json().catch(() => ({}));
-    const imapPassword = body.password;
     if (!imapPassword) return NextResponse.json({ error: "password required in body" }, { status: 400 });
     const imapHost = "svm.ietires.com";
     const imapPort = 993;

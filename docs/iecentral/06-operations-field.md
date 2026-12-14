@@ -83,7 +83,7 @@ Pastebin-style ephemeral text sharing. `createCode` (unique 4-digit `0000`–`99
 - **IoT Core** thing group `ietires-scanners`, policy `ietires-scanner-policy` (Connect `scanner-*`; Publish telemetry/ack/shadow; Subscribe/Receive cmd + shadow topics).
 - **IoT Topic Rule** `scanner_telemetry_to_lambda` — `SELECT *, topic(3) as thingName FROM 'dt/scanners/+/telemetry'` → invokes StatusFunction.
 - **API Gateway** `scanner-mdm-api` (CORS `*`) with stage `prod`.
-- **CloudWatch** alarm on provision errors → SNS `scanner-mdm-alarms` (email `andy@ietires.com`).
+- **CloudWatch** alarm on provision errors → SNS `scanner-mdm-alarms` (email `techsupport@ietires.com`).
 
 | Lambda | File | Trigger | Behavior |
 |--------|------|---------|----------|

@@ -1,7 +1,7 @@
 # Doc Hub UI Redesign — Design Spec
 
 **Date:** 2026-07-01
-**Owner:** Andy Barrows
+**Owner:** IE Central
 **Status:** Approved direction — pending spec review
 
 ## Goal
@@ -10,7 +10,7 @@ Rebuild the Doc Hub user experience so a non-technical office-staff member can, 
 
 ## Problem (what feels "complicated" today)
 
-Confirmed by Andy, all four are in scope:
+Confirmed for this redesign, all four are in scope:
 
 1. **Privacy-tier jargon front-and-center.** The folder sidebar groups everything under **Public / Internal / Confidential / HIPAA** section headers (`PRIVACY_TIERS` in `components/dochub/types.ts`). This is legal/IT vocabulary that intimidates office staff and is the first thing they see.
 2. **Too many competing controls.** Grid/list toggle, category filter pills, a storage meter, "Expiring Soon" and "Unsigned" sections, breadcrumbs — all on the main surface, crowding out the basics.

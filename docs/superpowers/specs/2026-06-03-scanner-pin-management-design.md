@@ -2,7 +2,6 @@
 
 **Date:** 2026-06-03
 **Status:** Draft for review
-**Owner:** Andy
 **Component:** Scanner MDM (Android agent `com.ietires.scanneragent`, setup wizard, Convex `scannerMdm`, manager UI)
 
 ## Goal
@@ -33,7 +32,7 @@ So Device Owner is reachable in-place on accessible devices; the only manual ste
   - **New / currently-unlocked scanners (PIN known or none):** agent sets token + system PIN cleanly at provisioning → controlled forever after. ✅
   - **In-use scanners whose PIN the operator still knows (admin doesn't):** during promotion the operator enters the current PIN once to activate the token, then we reset to the system PIN. ✅
   - **Truly locked-out scanners (nobody knows the PIN):** can't reach Settings to remove the account or activate a token → **one-time factory reset required**, after which they provision as Device Owner and are managed forever. ❌ in-place.
-- **Account-free is mandatory** for Device Owner via ADB (confirmed). Andy confirmed scanners can run account-free.
+- **Account-free is mandatory** for Device Owner via ADB. Scanners can run account-free.
 
 ## Architecture
 

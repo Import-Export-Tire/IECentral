@@ -680,7 +680,7 @@ export const markDidNotShow = mutation({
         interviewDate: application.scheduledInterviewDate || new Date().toISOString().split("T")[0],
         companyName: "Import Export Tire Co",
         contactPhone: "(724) 537-7797",
-        contactEmail: "andy@ietires.com",
+        contactEmail: "hr@ietires.com",
       });
     }
 
@@ -728,7 +728,7 @@ export const completeInterviewRound = mutation({
         interviewDate: application.scheduledInterviewDate || new Date().toISOString().split("T")[0],
         interviewerName: args.interviewerName,
         companyName: "Import Export Tire Co",
-        contactEmail: "andy@ietires.com",
+        contactEmail: "hr@ietires.com",
       });
     }
 

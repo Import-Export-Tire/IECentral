@@ -157,7 +157,7 @@ Generate/send/track employment offers tied to an application, then collect e-sig
 ## 5. Performance Reviews
 
 ### Purpose
-90-day and annual reviews. Travis (or any reviewer) rates each item **1–5 on paper**; scores entered in-app compute an average and a **recommended raise tier**; Andy/Terry approve or deny and record the approved increase. All driven from the **Review Tracker** report.
+90-day and annual reviews. Travis (or any reviewer) rates each item **1–5 on paper**; scores entered in-app compute an average and a **recommended raise tier**; A reviewer approves or denies and records the approved increase. All driven from the **Review Tracker** report.
 
 ### Backend & tables
 - **`convex/employeeReviews.ts` (250):** `listEligible` (eligibility windows), `get`, `listForPersonnel`, `list` (management view incl. money), and mutations `generate` / `generateBatch` (pre-print a blank review), `saveScores` (computes avg + recommended increase), `setDecision` (approve/deny + mirrors a note onto the personnel profile's `ninetyDayReview`/`annualReviews` timeline), `remove`. All gated by `requireManagePersonnel`.
@@ -185,7 +185,7 @@ Temps (`employeeType === "temp"`) are excluded from review eligibility. Computes
 ### Print components (inline styles for browser Save-as-PDF)
 | Component | Role |
 |-----------|------|
-| `components/ReviewPrintForm.tsx` (93) | Pre-filled blank evaluation form (one per employee, page-break each). Signature lines hardcode **Reviewer / Andy Barrows / Terry**. |
+| `components/ReviewPrintForm.tsx` (93) | Pre-filled blank evaluation form (one per employee, page-break each). Signature lines hardcode **Reviewer / Manager / Terry**. |
 | `components/ReviewScorePanel.tsx` (139) | Client modal for score entry: 1–5 buttons per question, live average + recommended tier, then Approve/Deny + approved-increase. Calls `saveScores` then `setDecision`. |
 | `components/ReviewSummaryPrint.tsx` (54) | Batch summary table (Terry's view): employee, avg, recommended, decision, approved — with a Terry approval signature line. |
 

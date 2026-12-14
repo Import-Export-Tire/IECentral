@@ -1,5 +1,5 @@
 // Maps OEIVAL location codes to display names used in report titles.
-// Codes confirmed by Andy 2026-04-28.
+// Location codes confirmed 2026-04-28.
 
 export const LOCATION_LABELS: Record<string, string> = {
   R10: "Everson",

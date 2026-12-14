@@ -297,7 +297,7 @@ export const sendReportEmail = internalAction({
     try {
       const result = await resend.emails.send({
         from: "Import Export Tire Co <alerts@notifications.iecentral.com>",
-        replyTo: "andy@ietires.com",
+        replyTo: "hr@ietires.com",
         to: args.to,
         subject: `New anonymous report — ${args.category} (${args.referenceCode})`,
         html,

@@ -793,7 +793,7 @@ export default defineSchema({
     .index("by_date", ["reviewDate"]),
 
   // Employee performance reviews (90-day + annual). Travis rates 1-5 on paper;
-  // scores entered here compute an average + recommended raise tier; Andy marks
+  // scores entered here compute an average + recommended raise tier; the reviewer marks
   // approved/denied + the approved increase. Questions/tiers in lib/reviewQuestions.ts.
   employeeReviews: defineTable({
     personnelId: v.id("personnel"),
@@ -813,7 +813,7 @@ export default defineSchema({
     recommendedIncrease: v.optional(v.string()),
     generalComments: v.optional(v.string()),
     decision: v.string(),                   // "pending" | "approved" | "denied"
-    approvedIncrease: v.optional(v.string()), // what Andy/Terry approved (free text, e.g. "2.5%")
+    approvedIncrease: v.optional(v.string()), // approved raise (free text, e.g. "2.5%")
     decidedByName: v.optional(v.string()),
     decidedAt: v.optional(v.number()),
     status: v.string(),                     // "generated" | "scored" | "decided"
@@ -2447,7 +2447,7 @@ export default defineSchema({
     scheduledDate: v.optional(v.string()),
     scheduledTime: v.optional(v.string()),
     scheduledAt: v.optional(v.number()),         // ms — set when calendar event is created
-    interviewerUserId: v.optional(v.id("users")),// Andy by default
+    interviewerUserId: v.optional(v.id("users")),
     calendarEventId: v.optional(v.id("events")), // back-reference to auto-created interview event
     conductedBy: v.optional(v.id("users")),
     conductedByName: v.optional(v.string()),
@@ -2595,7 +2595,7 @@ export default defineSchema({
     createdAt: v.number(),
   }).index("by_indeed_job", ["indeedJobId"]),
 
-  // QBWC session storage (needed for serverless environments like AWS Amplify)
+  // QBWC session storage for serverless hosts
   qbwcSessions: defineTable({
     ticket: v.string(), // Unique session ticket
     username: v.string(),

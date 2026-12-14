@@ -221,7 +221,7 @@ The Import Export Tire Co Team
     try {
       const result = await resend.emails.send({
         from: `Import Export Tire Co <interviews@notifications.iecentral.com>`,
-        replyTo: "andy@ietires.com",
+        replyTo: "hr@ietires.com",
         to: emailAddresses,
         subject: `Interview Scheduled - ${companyName} - ${args.jobTitle}`,
         html: emailHtml,
@@ -406,7 +406,7 @@ The Import Export Tire Co Team
     try {
       const result = await resend.emails.send({
         from: `Import Export Tire Co <interviews@notifications.iecentral.com>`,
-        replyTo: "andy@ietires.com",
+        replyTo: "hr@ietires.com",
         to: emailAddresses,
         subject: `Interview Rescheduled - ${companyName} - ${args.jobTitle}`,
         html: emailHtml,
@@ -483,7 +483,7 @@ export const sendInterviewThankYouEmail = internalAction({
       <p style="margin-bottom: 0;">Our team is currently reviewing all candidates and will be in touch regarding next steps. We aim to make a decision within the next week or two.</p>
     </div>
 
-    <p>If you have any questions in the meantime, please don't hesitate to reach out to us at <a href="mailto:${args.contactEmail || 'andy@ietires.com'}" style="color: #10b981;">${args.contactEmail || 'andy@ietires.com'}</a>.</p>
+    <p>If you have any questions in the meantime, please don't hesitate to reach out to us at <a href="mailto:${args.contactEmail || 'hr@ietires.com'}" style="color: #10b981;">${args.contactEmail || 'hr@ietires.com'}</a>.</p>
 
     <p>Thank you again for your interest in joining our team. We'll be in touch soon!</p>
 
@@ -514,7 +514,7 @@ Thank you for taking the time to interview with us on ${formattedDate} for the $
 WHAT HAPPENS NEXT?
 Our team is currently reviewing all candidates and will be in touch regarding next steps. We aim to make a decision within the next week or two.
 
-If you have any questions in the meantime, please don't hesitate to reach out to us at ${args.contactEmail || 'andy@ietires.com'}.
+If you have any questions in the meantime, please don't hesitate to reach out to us at ${args.contactEmail || 'hr@ietires.com'}.
 
 Thank you again for your interest in joining our team. We'll be in touch soon!
 
@@ -526,7 +526,7 @@ ${companyName}
     try {
       const result = await resend.emails.send({
         from: `Import Export Tire Co <interviews@notifications.iecentral.com>`,
-        replyTo: args.contactEmail || "andy@ietires.com",
+        replyTo: args.contactEmail || "hr@ietires.com",
         to: emailAddresses,
         subject: `Thank You for Interviewing - ${companyName}`,
         html: emailHtml,
@@ -641,10 +641,8 @@ export const sendOfferLetterEmail = internalAction({
 
     <p style="margin-bottom: 0;">
       Best regards,<br><br>
-      <strong>Andy Barrows</strong><br>
-      <span style="color: #6b7280;">Chief Technology Officer</span><br>
-      <span style="color: #6b7280;">Technology and Development Department</span><br>
-      <span style="color: #10b981;">📞 (814) 600-6587</span>
+      <strong>Import Export Tire Co</strong><br>
+      <span style="color: #6b7280;">Human Resources</span>
     </p>
   </div>
 
@@ -677,16 +675,14 @@ We're excited about the possibility of you joining our team and look forward to 
 
 Best regards,
 
-Andy Barrows
-Chief Technology Officer
-Technology and Development Department
-Phone: (814) 600-6587
+Import Export Tire Co
+Human Resources
     `;
 
     try {
       const result = await resend.emails.send({
         from: `Import Export Tire Co <interviews@notifications.iecentral.com>`,
-        replyTo: "andy@ietires.com",
+        replyTo: "hr@ietires.com",
         to: [args.candidateEmail],
         subject: `Congratulations! Job Offer - ${args.positionTitle} at ${companyName}`,
         html: emailHtml,
@@ -739,7 +735,7 @@ export const sendMissedInterviewEmail = internalAction({
     const companyName = args.companyName || "Import Export Tire Co";
     const formattedDate = formatDateForEmail(args.interviewDate);
     const contactPhone = args.contactPhone || "(724) 537-7797";
-    const contactEmail = args.contactEmail || "andy@ietires.com";
+    const contactEmail = args.contactEmail || "hr@ietires.com";
 
     const emailHtml = `
 <!DOCTYPE html>
@@ -1102,7 +1098,7 @@ export const sendNewUserWelcomeEmail = internalAction({
 
     <div style="background: #e0f2fe; border-radius: 8px; padding: 15px; margin: 20px 0; border-left: 4px solid #0ea5e9;">
       <p style="margin: 0; color: #0369a1;">
-        <strong>Please Note:</strong> This website and app are a work in progress and constantly being updated. Please see Andy Barrows with any questions, comments, or additions you would like to see!
+        <strong>Please Note:</strong> This website and app are a work in progress and constantly being updated. Questions go to your manager or HR.
       </p>
     </div>
 
@@ -1161,7 +1157,7 @@ ${featuresText}
 
 IMPORTANT: You will be asked to change your password when you first log in.
 
-PLEASE NOTE: This website and app are a work in progress and constantly being updated. Please see Andy Barrows with any questions, comments, or additions you would like to see!
+PLEASE NOTE: This website and app are a work in progress and constantly being updated. Questions go to your manager or HR.
 
 Log in at: ${loginUrl}
 

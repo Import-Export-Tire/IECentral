@@ -1,4 +1,4 @@
-// One-shot personnel cleanup against Andy's Book2.xlsx.
+// One-shot personnel cleanup against Book2.xlsx.
 //
 // Usage:
 //   set -a && source .env.prod && set +a
@@ -15,14 +15,18 @@
 //  4) Any ACTIVE personnel (after dedup) NOT present in the XLSX gets
 //     terminated with today's date and reason "Not in 5/27 personnel sync".
 //
-// Requires super_admin requestingUserId (Andy: jd711szqxd2fb870qa5cr92nts7xdxxh).
+// Requires REQUESTING_USER_ID set to a super_admin user id.
 
 import XLSX from "xlsx";
 import { ConvexHttpClient } from "convex/browser";
 
 const DRY_RUN = !!process.env.DRY_RUN;
-const XLSX_PATH = "/Users/andybarrows/Downloads/Book2.xlsx";
-const REQUESTING_USER_ID = "jd711szqxd2fb870qa5cr92nts7xdxxh";
+const XLSX_PATH = process.env.XLSX_PATH || "Book2.xlsx";
+const REQUESTING_USER_ID = process.env.REQUESTING_USER_ID;
+if (!REQUESTING_USER_ID) {
+  console.error("Set REQUESTING_USER_ID to a super_admin user id.");
+  process.exit(1);
+}
 
 const CLASS_TO_LOCATION_NAME = {
   "301-Admin": "Corporate",

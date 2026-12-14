@@ -25,12 +25,12 @@ describe("vault access", () => {
   });
 
   it("defaults Vault Admin only to Connor, Cass, and Terry", () => {
-    expect(vaultAdminDefault({ role: "super_admin", email: "andy@ietires.com", name: "Andy" })).toBe(false);
+    expect(vaultAdminDefault({ role: "super_admin", email: "user@ietires.com", name: "Someone" })).toBe(false);
     expect(vaultAdminDefault({ role: "admin", email: "ar@ietires.com", name: "Cassady Harris" })).toBe(true);
     expect(vaultAdminDefault({ role: "admin", email: "cass@ietires.com", name: "Cassandra Harris" })).toBe(true);
     expect(vaultAdminDefault({ role: "member", name: "Connor Hill" })).toBe(true);
     expect(vaultAdminDefault({ role: "admin", name: "Terry Myers", email: "terry@ietires.com" })).toBe(true);
-    expect(vaultIsAdmin({ role: "super_admin", email: "andy@ietires.com" })).toBe(false);
+    expect(vaultIsAdmin({ role: "super_admin", email: "user@ietires.com" })).toBe(false);
     expect(vaultIsAdmin({ role: "warehouse_manager", name: "Cassandra Harris" })).toBe(true);
     expect(vaultIsAdmin({ role: "admin", name: "Cass" })).toBe(true);
   });
@@ -96,7 +96,7 @@ describe("vault access", () => {
   });
 
   it("lets only Vault admins reset authenticators", () => {
-    expect(vaultCanReset({ role: "super_admin", email: "andy@ietires.com" })).toBe(false);
+    expect(vaultCanReset({ role: "super_admin", email: "user@ietires.com" })).toBe(false);
     expect(vaultCanReset({ role: "admin", email: "terry@ietires.com", name: "Terry Myers" })).toBe(true);
     expect(
       vaultCanReset({

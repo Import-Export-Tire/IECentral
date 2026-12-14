@@ -1,7 +1,7 @@
 # Pagination & Search Scalability — Design Spec
 
 **Date:** 2026-07-01
-**Owner:** Andy Barrows
+**Owner:** IE Central
 **Status:** Approved direction — pending spec review
 
 ## Goal
