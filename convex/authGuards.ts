@@ -23,6 +23,7 @@
 import type { Id } from "./_generated/dataModel";
 import type { QueryCtx } from "./_generated/server";
 import { canMutateScannerFleet } from "../lib/scanners/access";
+import { vaultCanReset, vaultGranted } from "../lib/vault/access";
 
 const ADMIN_ROLES = new Set(["super_admin", "admin"]);
 const PERSONNEL_MANAGER_ROLES = new Set([
@@ -225,4 +226,38 @@ export async function requireMinTier(
       `Unauthorized: this action requires tier ${minTier}+ (you are ${user.role}, tier ${tier})`,
     );
   }
+}
+
+/**
+ * Throws unless the requesting user has menu.vault (role default or Users override).
+ */
+export async function requireVaultAccess(
+  ctx: AnyCtx,
+  requestingUserId: Id<"users">,
+) {
+  const user = await ctx.db.get(requestingUserId);
+  if (!user) {
+    throw new Error("Unauthorized: requesting user not found");
+  }
+  if (user.isActive === false) {
+    throw new Error("Unauthorized: account is inactive");
+  }
+  if (!vaultGranted(user)) {
+    throw new Error("Unauthorized: Vault access is not granted for this account");
+  }
+  return user;
+}
+
+/**
+ * Throws unless the requesting user can reset another person's authenticator.
+ */
+export async function requireVaultReset(
+  ctx: AnyCtx,
+  requestingUserId: Id<"users">,
+) {
+  const user = await requireVaultAccess(ctx, requestingUserId);
+  if (!vaultCanReset(user)) {
+    throw new Error("Unauthorized: resetting authenticators requires admin Vault access");
+  }
+  return user;
 }

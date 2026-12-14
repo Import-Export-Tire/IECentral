@@ -16,22 +16,26 @@ async function ensureFloorHolder(
     createdBy: Id<"users">;
     now: number;
   },
-): Promise<Id<"scannerFloorHolders">> {
-  const normalizedName = args.name.toLowerCase();
-  const existing = await ctx.db
-    .query("scannerFloorHolders")
-    .withIndex("by_location_name", (q) =>
-      q.eq("locationId", args.locationId).eq("normalizedName", normalizedName),
-    )
-    .first();
-  if (existing) return existing._id;
-  return await ctx.db.insert("scannerFloorHolders", {
-    name: args.name,
-    normalizedName,
-    locationId: args.locationId,
-    createdAt: args.now,
-    createdBy: args.createdBy,
-  });
+): Promise<Id<"scannerFloorHolders"> | null> {
+  try {
+    const normalizedName = args.name.toLowerCase();
+    const existing = await ctx.db
+      .query("scannerFloorHolders")
+      .withIndex("by_location_name", (q) =>
+        q.eq("locationId", args.locationId).eq("normalizedName", normalizedName),
+      )
+      .first();
+    if (existing) return existing._id;
+    return await ctx.db.insert("scannerFloorHolders", {
+      name: args.name,
+      normalizedName,
+      locationId: args.locationId,
+      createdAt: args.now,
+      createdBy: args.createdBy,
+    });
+  } catch {
+    return null;
+  }
 }
 
 // ============ SCANNER QUERIES ============
@@ -406,26 +410,35 @@ export const assignScanner = mutation({
       now,
     });
 
-    await ctx.db.patch(args.scannerId, {
-      status: "assigned",
-      assignedName: name,
-      assignedHolderId: holderId,
-      assignedAt: now,
-      updatedAt: now,
-      ...(personnelId ? { assignedTo: personnelId } : {}),
-    });
+    try {
+      await ctx.db.patch(args.scannerId, {
+        status: "assigned",
+        assignedName: name,
+        assignedAt: now,
+        updatedAt: now,
+        ...(personnelId ? { assignedTo: personnelId } : {}),
+        ...(holderId ? { assignedHolderId: holderId } : {}),
+      });
+    } catch (err) {
+      const detail = err instanceof Error ? err.message : "unknown error";
+      throw new Error(`Could not assign ${scanner.number} to ${name}: ${detail}`);
+    }
 
-    await ctx.db.insert("equipmentHistory", {
-      equipmentType: "scanner",
-      equipmentId: args.scannerId,
-      action: "assigned",
-      previousStatus: scanner.status,
-      newStatus: "assigned",
-      performedBy: args.userId,
-      notes: args.notes ?? name,
-      createdAt: now,
-      ...(personnelId ? { newAssignee: personnelId } : {}),
-    });
+    try {
+      await ctx.db.insert("equipmentHistory", {
+        equipmentType: "scanner",
+        equipmentId: args.scannerId,
+        action: "assigned",
+        previousStatus: scanner.status,
+        newStatus: "assigned",
+        performedBy: args.userId,
+        notes: args.notes ?? name,
+        createdAt: now,
+        ...(personnelId ? { newAssignee: personnelId } : {}),
+      });
+    } catch {
+      // Name is already on the scanner. History is secondary.
+    }
 
     return { success: true };
   },
@@ -528,7 +541,8 @@ export const backfillAssignedScannerNames = mutation({
         createdBy: args.requestingUserId,
         now,
       });
-      if (!beforeHolders && holderId) holdersCreated += 1;
+      if (!holderId) continue;
+      if (!beforeHolders) holdersCreated += 1;
       await ctx.db.patch(scanner._id, {
         assignedName: plan.name,
         assignedHolderId: holderId,

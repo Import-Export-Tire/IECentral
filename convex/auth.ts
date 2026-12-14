@@ -145,6 +145,18 @@ export const login = mutation({
       timestamp: Date.now(),
     });
 
+    try {
+      await ctx.db.insert("scannerFleetUsage", {
+        action: "login",
+        userId: user._id,
+        userName: user.name,
+        userEmail: user.email,
+        createdAt: Date.now(),
+      });
+    } catch {
+      // Usage tracking must not block login.
+    }
+
     return {
       success: true,
       userId: user._id,
