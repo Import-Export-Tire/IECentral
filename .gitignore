@@ -57,3 +57,8 @@ aws/dunlop-reporter/samconfig.toml
 android/scanner-agent/.gradle/
 android/scanner-agent/app/build/
 android/scanner-agent/build/
+
+# Agent notes. Stay on this machine.
+AGENTS.md
+CLAUDE.md
+.cursor/

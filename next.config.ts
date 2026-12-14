@@ -107,6 +107,9 @@ const withPWA = withPWAInit({
 });
 
 const nextConfig: NextConfig = {
+  // Dev is opened as 127.0.0.1. Without this, Next blocks /_next requests and the
+  // page overlay shows "Failed to fetch" with an empty stack.
+  allowedDevOrigins: ["127.0.0.1", "localhost"],
   // Native modules used by the Doc Hub thumbnail route — keep them out of the
   // webpack bundle so their prebuilt .node binaries load at runtime.
   serverExternalPackages: ["sharp", "@napi-rs/canvas", "pdf-to-img"],

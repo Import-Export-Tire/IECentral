@@ -2654,6 +2654,96 @@ export default defineSchema({
     .index("by_uploaded_by", ["uploadedBy"])
     .index("by_s3key_program", ["s3Key", "program"]),
 
+  // ============ IECENTRAL VAULT ============
+  // Keep these when deploying Scanner Fleet. A Convex deploy replaces every
+  // function; dropping these tables from schema is how Vault disappeared before.
+  vaultMfa: defineTable({
+    userId: v.id("users"),
+    secret: v.string(),
+    enrolledAt: v.number(),
+    lastTotpStep: v.optional(v.number()),
+    unlockedUntil: v.optional(v.number()),
+  }).index("by_user", ["userId"]),
+
+  vaultLogins: defineTable({
+    createdBy: v.id("users"),
+    title: v.string(),
+    username: v.string(),
+    url: v.string(),
+    password: v.string(),
+    notes: v.string(),
+    ownerNotes: v.string(),
+    kind: v.optional(v.string()),
+    site: v.optional(v.string()),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+  })
+    .index("by_owner", ["createdBy"])
+    .index("by_kind", ["kind"])
+    .index("by_kind_site", ["kind", "site"]),
+
+  vaultShares: defineTable({
+    loginId: v.id("vaultLogins"),
+    userId: v.id("users"),
+    access: v.union(v.literal("read"), v.literal("write")),
+    grantedBy: v.id("users"),
+    createdAt: v.number(),
+  })
+    .index("by_login", ["loginId"])
+    .index("by_user", ["userId"])
+    .index("by_login_user", ["loginId", "userId"]),
+
+  vaultHistory: defineTable({
+    loginId: v.id("vaultLogins"),
+    loginTitle: v.string(),
+    actorId: v.id("users"),
+    actorName: v.string(),
+    action: v.string(),
+    summary: v.string(),
+    createdAt: v.number(),
+  }).index("by_login", ["loginId"]),
+
+  vaultCatalogState: defineTable({
+    key: v.string(),
+    seeded: v.boolean(),
+    updatedAt: v.number(),
+  }).index("by_key", ["key"]),
+
+  vaultCatalogSections: defineTable({
+    title: v.string(),
+    hint: v.string(),
+    order: v.number(),
+    seedKey: v.optional(v.string()),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+  }).index("by_order", ["order"]),
+
+  vaultCatalogItems: defineTable({
+    sectionId: v.id("vaultCatalogSections"),
+    kind: v.string(),
+    label: v.string(),
+    url: v.string(),
+    placement: v.union(v.literal("card"), v.literal("repeatable"), v.literal("site")),
+    sites: v.optional(v.array(v.string())),
+    order: v.number(),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+  })
+    .index("by_section", ["sectionId"])
+    .index("by_kind", ["kind"]),
+
+  vaultCatalogGrants: defineTable({
+    sectionKey: v.string(),
+    userId: v.id("users"),
+    site: v.optional(v.string()),
+    grantedBy: v.id("users"),
+    createdAt: v.number(),
+  })
+    .index("by_section", ["sectionKey"])
+    .index("by_user", ["userId"])
+    .index("by_section_user", ["sectionKey", "userId"])
+    .index("by_section_site", ["sectionKey", "site"]),
+
   // ============ DEVELOPMENT CREDENTIALS ============
   // Secure storage for API keys, deploy keys, and other credentials (Development team only)
   credentials: defineTable({
@@ -3828,4 +3918,16 @@ export default defineSchema({
     .index("by_status", ["status"])
     .index("by_created", ["createdAt"])
     .index("by_location", ["locationId"]),
+
+  // Scanner Fleet usage hotfix — button clicks + IECentral logins, named.
+  scannerFleetUsage: defineTable({
+    action: v.string(),
+    userId: v.id("users"),
+    userName: v.string(),
+    userEmail: v.optional(v.string()),
+    createdAt: v.number(),
+  })
+    .index("by_action", ["action"])
+    .index("by_user", ["userId"])
+    .index("by_created", ["createdAt"]),
 });

@@ -36,6 +36,8 @@ import {
   type ScannerAccessUser,
   type SiteFilter,
 } from "@/lib/scanners/fleet";
+import { canViewScannerUsage, type ScannerUsageAction } from "@/lib/scanners/usage";
+import { UsageSheet } from "./UsageSheet";
 import "./fleet.css";
 
 const DOCK_MQ = "(max-width: 1199px)";
@@ -106,13 +108,24 @@ function ScannerFleetBoard() {
     permissionOverrides: user?.permissionOverrides,
   }), [user]);
   const locations = useQuery(api.locations.listActiveWarehouses);
-  const siteCodes = useQuery(api.scannerMdm.listSiteCodes);
+  // listSiteCodes ships with this PR. Until Convex has it, listMdmConfigs is live;
+  // only locationId + locationCode are used on the board.
+  const mdmConfigs = useQuery(api.scannerMdm.listMdmConfigs);
+  const siteCodes = useMemo(
+    () =>
+      (mdmConfigs ?? []).map((c) => ({
+        locationId: c.locationId,
+        locationCode: c.locationCode,
+      })),
+    [mdmConfigs],
+  );
   const scanners = useQuery(api.equipment.listScanners, {});
   const addScanner = useMutation(api.equipment.createScanner);
   const restoreScanner = useMutation(api.equipment.updateScanner);
   const assignScanner = useMutation(api.equipment.assignScanner);
   const unassignScanner = useMutation(api.equipment.unassignScanner);
   const removeScanner = useMutation(api.equipment.retireEquipment);
+  const recordUsage = useMutation(api.scannerFleetUsage.record);
 
   const [sitePicked, setSitePicked] = useState<SiteFilter | null>(null);
   const [filter, setFilter] = useState<"all" | "unassigned" | "assigned">("all");
@@ -132,6 +145,7 @@ function ScannerFleetBoard() {
   const [woErr, setWoErr] = useState("");
   const [histOpen, setHistOpen] = useState(false);
   const [delOpen, setDelOpen] = useState(false);
+  const [usageOpen, setUsageOpen] = useState(false);
   const [toast, setToast] = useState<{ kind: ToastKind; text: string; out?: boolean } | null>(null);
   const detailRef = useRef<HTMLElement | null>(null);
   const woRef = useRef<HTMLInputElement | null>(null);
@@ -154,6 +168,19 @@ function ScannerFleetBoard() {
   const site: SiteFilter = sitePicked ?? homeSite;
   const userId = user?._id;
   const isAdmin = user?.role === "admin" || user?.role === "super_admin";
+  const showUsage = canViewScannerUsage(user?.email);
+  const track = (action: ScannerUsageAction) => {
+    if (!userId) return;
+    void recordUsage({ action, requestingUserId: userId }).catch(() => {});
+  };
+
+  // Desktop and JMK hide the sidebar, so an open has to be counted here.
+  const openedFor = useRef<string | null>(null);
+  useEffect(() => {
+    if (!userId || openedFor.current === userId) return;
+    openedFor.current = userId;
+    void recordUsage({ action: "nav_scanner_fleet", requestingUserId: userId }).catch(() => {});
+  }, [recordUsage, userId]);
 
   useEffect(() => {
     setSitePicked(null);
@@ -321,6 +348,7 @@ function ScannerFleetBoard() {
     const name = person.trim();
     const blocked = assignRejectReason({ status: open.status, name });
     if (blocked) {
+      track("assign_fail");
       setAssignErr(blocked);
       showToast("bad", blocked);
       return;
@@ -331,9 +359,11 @@ function ScannerFleetBoard() {
         assignedName: name,
         userId: user._id,
       });
+      track("assign");
       setAssignErr("");
       showToast("ok", `Assigned to ${name}`);
     } catch (err) {
+      track("assign_fail");
       const msg = errMessage(err);
       setAssignErr(msg);
       showToast("bad", msg);
@@ -344,8 +374,10 @@ function ScannerFleetBoard() {
     if (!open || !user || locked) return;
     try {
       await unassignScanner({ scannerId: open._id, userId: user._id });
+      track("unassign");
       showToast("ok", "Unassigned");
     } catch (err) {
+      track("unassign_fail");
       showToast("bad", errMessage(err));
     }
   };
@@ -355,12 +387,14 @@ function ScannerFleetBoard() {
     setPinOpen(true);
     const blocked = remotePinBlockReason(open);
     if (blocked) {
+      track("set_pin_fail");
       setPinErr(blocked);
       showToast("bad", blocked);
       return;
     }
     const reason = setPinClientReject(pinNew.trim(), pinAgain.trim());
     if (reason) {
+      track("set_pin_fail");
       setPinErr(reason);
       showToast("bad", reason);
       return;
@@ -380,6 +414,7 @@ function ScannerFleetBoard() {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
+        track("set_pin_fail");
         const msg = mdmPinFailureMessage({
           enrolled: true,
           error: typeof data.error === "string" ? data.error : null,
@@ -388,10 +423,12 @@ function ScannerFleetBoard() {
         showToast("bad", msg);
         return;
       }
+      track("set_pin");
       setPinNew("");
       setPinAgain("");
       showToast("ok", PIN_QUEUED_MESSAGE);
     } catch (err) {
+      track("set_pin_fail");
       const msg = mdmPinFailureMessage({ enrolled: true, error: errMessage(err) });
       setPinErr(msg);
       showToast("bad", msg);
@@ -412,6 +449,7 @@ function ScannerFleetBoard() {
       boardLocationIds: warehouses.map((w) => w.locationId),
     });
     if (plan.action === "reject") {
+      track("add_fail");
       setWoErr(plan.reason);
       showToast("bad", plan.reason);
       return;
@@ -434,6 +472,7 @@ function ScannerFleetBoard() {
           requestingUserId: user._id,
         });
       }
+      track("add_scanner_save");
       setAddOpen(false);
       setNewWo("");
       setNewSerial("");
@@ -446,6 +485,7 @@ function ScannerFleetBoard() {
         plan.action === "restore" ? `${plan.number} restored` : `${plan.number} added`,
       );
     } catch (err) {
+      track("add_fail");
       const msg = errMessage(err);
       setWoErr(msg);
       showToast("bad", msg);
@@ -463,9 +503,11 @@ function ScannerFleetBoard() {
         reason: BOARD_REMOVE_REASON,
         userId: user._id,
       });
+      track("delete_confirm");
       setDelOpen(false);
       showToast("ok", `${number} removed. ${pinKept} kept on file.`);
     } catch (err) {
+      track("delete_fail");
       showToast("bad", errMessage(err));
     }
   };
@@ -486,12 +528,25 @@ function ScannerFleetBoard() {
           </h1>
         </div>
         <div className="head-actions">
+          {showUsage ? (
+            <button
+              className="btn btn-usage"
+              type="button"
+              onClick={() => {
+                track("usage_open");
+                setUsageOpen(true);
+              }}
+            >
+              Usage
+            </button>
+          ) : null}
           <button
             className="btn btn-primary"
             type="button"
             disabled={locked}
             title={locked ? lockTitle : ""}
             onClick={() => {
+              track("add_scanner_open");
               setNewWo("");
               setNewSerial("");
               setWoErr("");
@@ -511,6 +566,7 @@ function ScannerFleetBoard() {
               aria-label="Warehouse"
               value={site}
               onChange={(e) => {
+                track("warehouse_change");
                 setSitePicked(e.target.value as SiteFilter);
                 setPinOpen(false);
                 setHistOpen(false);
@@ -537,7 +593,10 @@ function ScannerFleetBoard() {
                   key={f}
                   className={`filter${filter === f ? " is-on" : ""}`}
                   type="button"
-                  onClick={() => setFilter(f)}
+                  onClick={() => {
+                    track(f === "all" ? "filter_all" : f === "unassigned" ? "filter_unassigned" : "filter_assigned");
+                    setFilter(f);
+                  }}
                 >
                   {f === "all" ? "All" : f === "unassigned" ? "Unassigned" : "Assigned"}
                 </button>
@@ -570,6 +629,7 @@ function ScannerFleetBoard() {
                         scrollRowAboveDock(tr);
                         return;
                       }
+                      track("row_open");
                       setOpenId(s._id);
                       setPickedId(s._id);
                       setPinOpen(false);
@@ -606,14 +666,26 @@ function ScannerFleetBoard() {
               <div className="detail-head">
                 <h2>{open.number}</h2>
                 <div className="detail-actions">
-                  <button className="btn btn-ghost" type="button" onClick={() => setHistOpen(true)}>History</button>
+                  <button
+                    className="btn btn-ghost"
+                    type="button"
+                    onClick={() => {
+                      track("history");
+                      setHistOpen(true);
+                    }}
+                  >
+                    History
+                  </button>
                   {isAdmin ? (
                     <button
                       className="btn btn-danger"
                       type="button"
                       disabled={locked}
                       title={locked ? lockTitle : ""}
-                      onClick={() => setDelOpen(true)}
+                      onClick={() => {
+                        track("delete_open");
+                        setDelOpen(true);
+                      }}
                     >
                       Delete
                     </button>
@@ -655,9 +727,9 @@ function ScannerFleetBoard() {
                   }}
                 />
                 {open.state === "assigned" ? (
-                  <button className="btn btn-primary" type="button" disabled={locked} title={locked ? lockTitle : ""} onClick={() => void handleUnassign()}>Unassign</button>
+                  <button className="btn btn-primary" type="button" disabled={locked} title={locked ? lockTitle : ""} onClick={() => { void handleUnassign(); }}>Unassign</button>
                 ) : (
-                  <button className="btn btn-primary" type="button" disabled={locked} title={locked ? lockTitle : ""} onClick={() => void handleAssign()}>Assign</button>
+                  <button className="btn btn-primary" type="button" disabled={locked} title={locked ? lockTitle : ""} onClick={() => { void handleAssign(); }}>Assign</button>
                 )}
               </div>
               <p className="pin-err">{assignErr}</p>
@@ -667,6 +739,7 @@ function ScannerFleetBoard() {
                   type="button"
                   aria-expanded={pinOpen}
                   onClick={() => {
+                    track("pin_fold");
                     setPinOpen((v) => !v);
                     window.setTimeout(() => {
                       const row = document.querySelector(".scanner-fleet tr.is-on") as HTMLElement | null;
@@ -727,7 +800,7 @@ function ScannerFleetBoard() {
                             }
                           }}
                         />
-                        <button className="btn btn-primary" type="button" disabled={locked || pinJobWaiting} title={locked ? lockTitle : pinJobWaiting ? "Waiting for this scanner to apply the PIN." : ""} onClick={() => void handleSetPin()}>Set PIN</button>
+                        <button className="btn btn-primary" type="button" disabled={locked || pinJobWaiting} title={locked ? lockTitle : pinJobWaiting ? "Waiting for this scanner to apply the PIN." : ""} onClick={() => { void handleSetPin(); }}>Set PIN</button>
                       </div>
                     ) : (
                       <p className="pin-current-when">{remotePinBlockReason(open)}</p>
@@ -741,7 +814,7 @@ function ScannerFleetBoard() {
         </section>
       </div>
 
-      <div className={`modal${addOpen ? " is-on" : ""}`} aria-hidden={!addOpen} onClick={() => setAddOpen(false)}>
+      <div className={`modal${addOpen ? " is-on" : ""}`} aria-hidden={!addOpen} onClick={() => { track("add_scanner_cancel"); setAddOpen(false); }}>
         <form className="modal-card" onClick={(e) => e.stopPropagation()} onSubmit={(e) => void handleAdd(e)}>
           <h2>Add Scanner</h2>
           <label htmlFor="new-wo">WO number</label>
@@ -764,12 +837,12 @@ function ScannerFleetBoard() {
           <p className="pin-err">{woErr}</p>
           <div className="detail-row" style={{ marginTop: "1rem" }}>
             <button className="btn btn-primary" type="submit">Add</button>
-            <button className="btn btn-ghost" type="button" onClick={() => setAddOpen(false)}>Cancel</button>
+            <button className="btn btn-ghost" type="button" onClick={() => { track("add_scanner_cancel"); setAddOpen(false); }}>Cancel</button>
           </div>
         </form>
       </div>
 
-      <div className={`modal${histOpen ? " is-on" : ""}`} aria-hidden={!histOpen} onClick={() => setHistOpen(false)}>
+      <div className={`modal${histOpen ? " is-on" : ""}`} aria-hidden={!histOpen} onClick={() => { track("history_done"); setHistOpen(false); }}>
         <div className="modal-card history-card" onClick={(e) => e.stopPropagation()}>
           <div className="history-head">
             <div>
@@ -778,7 +851,7 @@ function ScannerFleetBoard() {
                 {open ? `Added ${fmtDate(open.createdAt)} · ${ageLabel(open.createdAt)} in fleet` : ""}
               </p>
             </div>
-            <button className="btn btn-ghost" type="button" onClick={() => setHistOpen(false)}>Done</button>
+            <button className="btn btn-ghost" type="button" onClick={() => { track("history_done"); setHistOpen(false); }}>Done</button>
           </div>
           <div className="hist-body">
             <PinReadout
@@ -829,7 +902,7 @@ function ScannerFleetBoard() {
         </div>
       </div>
 
-      <div className={`modal${delOpen ? " is-on" : ""}`} aria-hidden={!delOpen} onClick={() => setDelOpen(false)}>
+      <div className={`modal${delOpen ? " is-on" : ""}`} aria-hidden={!delOpen} onClick={() => { track("delete_cancel"); setDelOpen(false); }}>
         <div className="modal-card" onClick={(e) => e.stopPropagation()}>
           <h2>Delete scanner</h2>
           <p className="sub" style={{ margin: ".35rem 0 0" }}>
@@ -841,11 +914,15 @@ function ScannerFleetBoard() {
             </p>
           ) : null}
           <div className="detail-row" style={{ marginTop: "1rem" }}>
-            <button className="btn btn-danger" type="button" onClick={() => void handleDelete()}>Delete</button>
-            <button className="btn btn-ghost" type="button" onClick={() => setDelOpen(false)}>Cancel</button>
+            <button className="btn btn-danger" type="button" onClick={() => { void handleDelete(); }}>Delete</button>
+            <button className="btn btn-ghost" type="button" onClick={() => { track("delete_cancel"); setDelOpen(false); }}>Cancel</button>
           </div>
         </div>
       </div>
+
+      {showUsage ? (
+        <UsageSheet open={usageOpen} userId={userId} onClose={() => setUsageOpen(false)} />
+      ) : null}
 
       <div className="toast-host" aria-live="polite" aria-atomic="true">
         {toast && (
