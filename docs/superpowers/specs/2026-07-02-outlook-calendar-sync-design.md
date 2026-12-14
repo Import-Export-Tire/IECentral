@@ -1,6 +1,6 @@
 # Outlook / M365 Calendar Sync — Scoping & Design
 
-**Status:** Scoped. **Decision (2026-07-02): TWO-WAY from the start** (Option C, §6). Build proceeds in dependency-ordered, individually-deployable phases (§7). The code ships **dormant** — the sync engine only acts on rows in `outlookAccounts`, which stays empty until Andy adds the Azure `Calendars.ReadWrite` permission (§2) and a user clicks **Connect Outlook** — so deploying incomplete phases is production-safe.
+**Status:** Scoped. **Decision (2026-07-02): TWO-WAY from the start** (Option C, §6). Build proceeds in dependency-ordered, individually-deployable phases (§7). The code ships **dormant** — the sync engine only acts on rows in `outlookAccounts`, which stays empty until an admin adds the Azure `Calendars.ReadWrite` permission (§2) and a user clicks **Connect Outlook** — so deploying incomplete phases is production-safe.
 
 **Crypto/precedent (locked):** `outlookAccounts` mirrors the existing `zoomAccounts` table and `convex/zoomAccounts.ts` module (`getByUser`/`createOrUpdate`/`disconnect`/`updateTokens`/`getWithCredentials`). Reuse the AES-256-GCM `encryptToken`/`decryptToken` helper pattern from `convex/zoomMeetings.ts` (env `ENCRYPTION_KEY`) for tokens at rest — do NOT invent new crypto. OAuth routes mirror `app/api/zoom/oauth/{route,callback}` and `app/api/email/oauth/microsoft/*`.
 **Goal:** Keep a user's IECentral calendar (`convex/events.ts`) in sync with their Outlook / Microsoft 365 calendar via Microsoft Graph, using per-user OAuth — mirroring the existing Zoom and Microsoft-email OAuth flows already in the app.
@@ -20,7 +20,7 @@ Because the Azure AD app already exists and calendar access is a **delegated** G
 
 ---
 
-## 2. Azure setup (Andy — one-time, in the Azure Portal)
+## 2. Azure setup (one-time, in the Azure Portal)
 
 On the **existing** app registration (the one behind `MICROSOFT_CLIENT_ID`):
 1. **API permissions → Add a permission → Microsoft Graph → Delegated permissions →** add `Calendars.ReadWrite`. (`offline_access` and `User.Read` are already granted.)

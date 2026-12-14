@@ -72,7 +72,7 @@ export async function requireTrainingAccess(
 ```
 
 - [ ] **Step 5: Typecheck & commit**
-Run `cd /Users/andybarrows/IECentral && npx tsc --noEmit` (expect exit 0).
+Run `cd . && npx tsc --noEmit` (expect exit 0).
 ```bash
 git add lib/permissions.ts convex/authGuards.ts
 git commit -m "feat(training): add override-only menu.training permission + guard
@@ -769,7 +769,7 @@ Co-Authored-By: Claude Opus 4.8 (1M context) <noreply@anthropic.com>"
 
 **Files:** none
 
-- [ ] **Step 1: Build** — `cd /Users/andybarrows/IECentral && npx next build 2>&1 | tail -15` — completes, no errors.
+- [ ] **Step 1: Build** — `cd . && npx next build 2>&1 | tail -15` — completes, no errors.
 - [ ] **Step 2: Access gating** — Without `menu.training`, confirm no Training nav item and `/training` shows "no access". Grant `menu.training` to a test user in `/users`; the item appears and the page loads.
 - [ ] **Step 3: Segment + upload** — create a segment; upload a small `.mp4`; it appears as a card and plays in the modal.
 - [ ] **Step 4: Projector mode** — open projector mode; video plays fullscreen; Next/Prev work; autoplay advances on end.

@@ -2,7 +2,7 @@
 
 Documentation of the **COMMUNICATIONS** subsystems of IECentral — the internal platform for **Import-Export Tire** (Next.js 15 App Router + Convex + AWS). This cluster covers everything employees use to talk to each other, to external parties, and to the system: the in-app email client, messaging/chat, announcements, meetings/video, notifications/push, and calendar/events.
 
-> All file paths are absolute. "Schema" refers to `/Users/andybarrows/IECentral/convex/schema.ts`.
+> "Schema" refers to `convex/schema.ts`.
 
 ## Module map
 
@@ -276,7 +276,7 @@ Three loosely-coupled subsystems share the word "notification": (A) in-app notif
 ### B. Web push (browser, VAPID) — `convex/webPush.ts`, `lib/useWebPush.ts`
 **Table `webPushSubscriptions` (Schema ~L3544):** userId, endpoint (unique identity), p256dh, auth, userAgent?, createdAt. Indexes `by_user`, `by_endpoint`.
 
-**Backend:** `hasSubscription`, `subscribe` (upsert by endpoint), `unsubscribe`, `removeSubscription` (internal, prunes stale), `getSubscriptionsForUser`, and `sendToUser` (internalAction — the sender). Reads VAPID env (`VAPID_PUBLIC_KEY`/`VAPID_PRIVATE_KEY`/`VAPID_SUBJECT` default `mailto:andy@ietires.com`), POSTs to each subscription endpoint, deletes dead subs on HTTP 410/404.
+**Backend:** `hasSubscription`, `subscribe` (upsert by endpoint), `unsubscribe`, `removeSubscription` (internal, prunes stale), `getSubscriptionsForUser`, and `sendToUser` (internalAction — the sender). Reads VAPID env (`VAPID_PUBLIC_KEY`/`VAPID_PRIVATE_KEY`/`VAPID_SUBJECT` default `mailto:techsupport@ietires.com`), POSTs to each subscription endpoint, deletes dead subs on HTTP 410/404.
 
 **Notable: the entire Web Push protocol is hand-rolled** (no `web-push` npm package, no `/api/push/*` route) to run in Convex's runtime — VAPID JWT signing (ES256 via `crypto.subtle`, raw→PKCS8 + DER→raw conversions) and aes128gcm payload encryption (ECDH P-256 + HKDF-SHA256 + AES-128-GCM + record header).
 

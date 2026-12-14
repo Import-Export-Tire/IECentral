@@ -1,7 +1,7 @@
 # Per-location inventory feed — design
 
 Status: approved for planning
-Author: Andy Barrows (with Claude)
+Author: IE Central (with Claude)
 Date: 2026-07-30
 
 ## Problem
@@ -48,12 +48,12 @@ files arrive.
 
 | Decision | Choice | Rationale |
 |---|---|---|
-| Target folder | `/inventory` → `jmk-uploads/oeival/` | Chosen by Andy. These are inventory reports and share the OEIVAL column layout. |
-| Naming model | Stamped only; the plain `<LOC>.csv` is removed | Chosen by Andy. Exactly one canonical name per arrival. |
+| Target folder | `/inventory` → `jmk-uploads/oeival/` | Decided for this feed. These are inventory reports and share the OEIVAL column layout. |
+| Naming model | Stamped only; the plain `<LOC>.csv` is removed | Decided for this feed. Exactly one canonical name per arrival. |
 | Stamp format | `<LOC>_YYYYMMDD-HHMM.csv`, US Eastern | Matches the convention JMK's own tires feed already emits (`tires-20260729-130001`); sorts chronologically as text; reads as local wall-clock time. |
 | Implementation shape | One Lambda, self-filtering by key pattern | S3 event filters support only prefix and suffix, so two functions would each receive every event and still have to self-filter — double the invocations for no reduction in logic. |
 | Cache semantics | Per-location replace | These files collectively are the full picture; the union of freshest-per-location replaces the single full snapshot. |
-| Manual upload retirement | Hidden from the UI only while the feed is live, admin override always available | Andy: must not block manual uploads until automatic ones start. Data-driven, so it reverts on its own if the feed dies. |
+| Manual upload retirement | Hidden from the UI only while the feed is live, admin override always available | Manual uploads stay available until automatic ones start. Data-driven, so it reverts on its own if the feed dies. |
 | Archive layout | `<LOC>/<YYYYMM>/<LOC>_<stamp>.csv` | A flat folder would grow ~480 files/day at five locations and become unbrowsable, defeating the goal of easy historical reference. |
 | Retention | 90 days, via S3 lifecycle rule, configurable in the template | No manual filing or cleanup. |
 

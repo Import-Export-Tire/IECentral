@@ -14,7 +14,7 @@ const withPWA = withPWAInit({
   // `as any` so TS is happy while still passing them through.
   // - clientsClaim: a freshly installed SW takes control of all open tabs
   //   immediately. Without it, users who installed the PWA before a deploy
-  //   keep loading the old cached JS bundle (Andy 5/29: removed "Tire Quote
+  //   keep loading the old cached JS bundle (5/29: removed "Tire Quote
   //   of the Day" kept appearing for users on stale workers).
   // - cleanupOutdatedCaches: wipe outdated runtime-cached entries when the
   //   SW activates so users don't sit on a stale bundle from prior versions.

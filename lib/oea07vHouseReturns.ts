@@ -11,7 +11,7 @@
  * matches below are prefixes rather than equalities. Names shorter than 12
  * chars ("REDRUM", "AOT") arrive complete.
  *
- * AOT and REDRUM added 2026-08-10 per Andy. Evidence: R10 was reporting 13,226
+ * AOT and REDRUM added 2026-08-10. Evidence: R10 was reporting 13,226
  * returns against 16,119 sales — an 82% return rate. Its ReS rows were
  * essentially all REDRUM (6,874 rows / 25,358 units across R10+W08) and AOT
  * (205 rows / 14,070 units at R10). REDRUM also buys via lump-sum MISC
@@ -20,7 +20,7 @@
  * This applies to `ReS` rows ONLY. REDRUM's `Sld` rows (the ~$1.28M/month of
  * MISC wholesale at W08) are real sales and are deliberately untouched.
  *
- * Still-open candidates, NOT filtered without Andy's say-so: "WTD" / "WTD - IET"
+ * Still-open candidates, not filtered yet: "WTD" / "WTD - IET"
  * (55 + 32 rows, 8,984 units at W08), "ATTURO" (2,437 units), "TURBO TIRE"
  * (1,102 units). WTD also appears as a paying customer on MISC sales, so it is
  * genuinely ambiguous.

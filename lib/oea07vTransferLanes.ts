@@ -5,7 +5,7 @@
  * "W08R20" is W08 -> R20, "R25W08" is R25 -> W08. Verified against prod for
  * July 2026 — every TrO account at W08, R20 and R25 matched that shape, and
  * JMK independently writes the same thing into the Customer Name column as
- * "TRANS W08>R10", which is the display format Andy asked for.
+ * "TRANS W08>R10", which is the display format for these lanes.
  *
  * Deriving from the account rather than parsing the customer-name string keeps
  * this robust: the account is a structured code, the name is free text.

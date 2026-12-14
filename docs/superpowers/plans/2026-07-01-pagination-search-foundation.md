@@ -170,12 +170,12 @@ export default SearchField;
 Check whether `components/ui/index.ts` exists (`ls components/ui/`). If it does, append exports for `Skeleton`, `usePaginatedList`, `LoadMoreList`, `SearchField`. If it does not, create `components/ui/index.ts` exporting them. Match the existing export style of that file.
 
 - [ ] **Step 6: Verify**
-Run: `cd /Users/andybarrows/IECentral && npx tsc --noEmit` → no errors.
+Run: `cd . && npx tsc --noEmit` → no errors.
 Run: `npm run build` → completes. (Primitives have no consumer yet — Task 4 uses them. This step only proves they compile.)
 
 - [ ] **Step 7: Commit**
 ```bash
-cd /Users/andybarrows/IECentral
+cd .
 git add components/ui/Skeleton.tsx components/ui/usePaginatedList.ts components/ui/LoadMoreList.tsx components/ui/SearchField.tsx components/ui/index.ts
 git commit -m "feat(ui): shared pagination/search primitives (Skeleton/usePaginatedList/LoadMoreList/SearchField)
 
@@ -254,13 +254,13 @@ export const backfillSearchText = internalMutation({
 (If `internalMutation` is already imported, don't duplicate the import.)
 
 - [ ] **Step 7: Verify**
-Run: `cd /Users/andybarrows/IECentral && npx tsc --noEmit` → no errors.
+Run: `cd . && npx tsc --noEmit` → no errors.
 Run: `npm run build` → completes.
 Then run the backfill against the deployment the executor is targeting (dev by default): `npx convex run personnel:backfillSearchText '{}'` and confirm it returns `{ updated: N }`. (For prod, this is run during rollout with the prod deploy key — note it in the report; do not run against prod without explicit approval.)
 
 - [ ] **Step 8: Commit**
 ```bash
-cd /Users/andybarrows/IECentral
+cd .
 git add convex/schema.ts convex/personnel.ts
 git commit -m "feat(personnel): add searchText + search/by_lastName indexes; maintain on write; backfill
 
@@ -358,12 +358,12 @@ export const listOptions = query({
 (This intentionally still collects — it's the minimal-projection escape hatch for dropdowns; acceptable because it returns only id+name. If a dropdown only needs active people, callers filter client-side or we add a status arg later.)
 
 - [ ] **Step 5: Verify**
-Run: `cd /Users/andybarrows/IECentral && npx tsc --noEmit` → no errors.
+Run: `cd . && npx tsc --noEmit` → no errors.
 Run: `npm run build` → completes. (Consumers updated in Task 4; the app may still reference the old `list` shape until then — if `build` fails because `app/personnel/page.tsx` calls `list` without `paginationOpts`, that is expected and is fixed in Task 4. To keep this task independently green, DO Task 4 in the same branch and verify the build at the end of Task 4; note this coupling in the report.)
 
 - [ ] **Step 6: Commit**
 ```bash
-cd /Users/andybarrows/IECentral
+cd .
 git add convex/personnel.ts
 git commit -m "feat(personnel): paginated list + search-index query + minimal listOptions
 
@@ -400,13 +400,13 @@ Read `app/personnel/page.tsx`. It currently does `const personnel = useQuery(api
 The page shows headcounts (e.g. active count). With pagination you can't show a true total cheaply. Replace any "N people" total that was `personnel.length` with either the loaded count ("Showing N") or remove the total. Do NOT display a wrong/partial number as if it were the total.
 
 - [ ] **Step 4: Verify (this is the build-green checkpoint for Tasks 3+4)**
-Run: `cd /Users/andybarrows/IECentral && npx tsc --noEmit` → no errors.
+Run: `cd . && npx tsc --noEmit` → no errors.
 Run: `npm run build` → completes.
 Manual (dev server, `/personnel`): (a) list shows first 50 + "Load more" appends and stops; (b) department/status filters narrow results (server-side); (c) typing in search returns name/email/position matches; clearing returns to browse; (d) any dropdown that used the full people list still lists everyone; (e) editing a visible person updates live.
 
 - [ ] **Step 5: Commit**
 ```bash
-cd /Users/andybarrows/IECentral
+cd .
 git add app/personnel/page.tsx
 # plus any dropdown consumers changed in Step 1
 git commit -m "feat(personnel): paginated + search-indexed personnel page via shared primitives

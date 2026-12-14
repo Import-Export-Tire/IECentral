@@ -2,8 +2,6 @@
 
 **Date:** 2026-06-23
 **Status:** Approved for planning
-**Owner:** Andy
-
 ## Goal
 
 A super-admin-only dashboard that answers two questions:
@@ -11,7 +9,7 @@ A super-admin-only dashboard that answers two questions:
 1. **Engagement / adoption** — who logs in, how often, who's active vs. dormant. (Available immediately from existing `users.lastLoginAt` + a login usage event.)
 2. **Feature popularity** — which areas of IECentral get used the most, overall and **per user**, shown as a user × feature **heatmap** (the "usage map"). (Builds up from new lightweight tracking; no historical backfill.)
 
-Visibility: **super-admin only** (tier 5). Today that is just Andy. If another super-admin is ever added and this should stay private, swap the guard for a hard check against Andy's user id — noted as a one-line change, not built now.
+Visibility: **super-admin only** (tier 5). Today that is the super-admin role. If this should stay limited to one person after more super-admins are added, swap the guard for a hard user-id check. That is a one-line change, and it is not built now.
 
 ## Non-goals (YAGNI)
 
@@ -103,4 +101,4 @@ Layout (top → bottom):
 
 - Retention/purge or monthly rollup of `featureUsage` if the table grows large.
 - More explicit events (`report.run`, specific Doc Hub actions).
-- Hard-lock to Andy's user id if multiple super-admins exist.
+- Hard-lock to the user id if multiple super-admins exist.
