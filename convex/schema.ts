@@ -2663,6 +2663,7 @@ export default defineSchema({
     enrolledAt: v.number(),
     lastTotpStep: v.optional(v.number()),
     unlockedUntil: v.optional(v.number()),
+    failedAttempts: v.optional(v.number()),
   }).index("by_user", ["userId"]),
 
   vaultLogins: defineTable({
@@ -2706,6 +2707,7 @@ export default defineSchema({
   vaultCatalogState: defineTable({
     key: v.string(),
     seeded: v.boolean(),
+    deskCounts: v.optional(v.record(v.string(), v.number())),
     updatedAt: v.number(),
   }).index("by_key", ["key"]),
 
@@ -2743,6 +2745,53 @@ export default defineSchema({
     .index("by_user", ["userId"])
     .index("by_section_user", ["sectionKey", "userId"])
     .index("by_section_site", ["sectionKey", "site"]),
+
+  vaultSessions: defineTable({
+    userId: v.id("users"),
+    tokenHash: v.string(),
+    expiresAt: v.number(),
+    createdAt: v.number(),
+  })
+    .index("by_user", ["userId"])
+    .index("by_tokenHash", ["tokenHash"]),
+
+  vaultAudit: defineTable({
+    actorId: v.id("users"),
+    actorName: v.string(),
+    action: v.string(),
+    loginId: v.optional(v.id("vaultLogins")),
+    loginTitle: v.optional(v.string()),
+    targetUserId: v.optional(v.id("users")),
+    targetName: v.optional(v.string()),
+    summary: v.string(),
+    createdAt: v.number(),
+  })
+    .index("by_createdAt", ["createdAt"])
+    .index("by_login", ["loginId"]),
+
+  vaultCatalogLog: defineTable({
+    action: v.union(v.literal("added"), v.literal("removed")),
+    actorId: v.id("users"),
+    actorName: v.string(),
+    sectionKey: v.string(),
+    sectionTitle: v.string(),
+    title: v.string(),
+    username: v.string(),
+    url: v.string(),
+    kind: v.optional(v.string()),
+    site: v.optional(v.string()),
+    loginId: v.optional(v.string()),
+    createdAt: v.number(),
+  }).index("by_created", ["createdAt"]),
+
+  vaultFavorites: defineTable({
+    userId: v.id("users"),
+    loginId: v.id("vaultLogins"),
+    createdAt: v.number(),
+  })
+    .index("by_user", ["userId"])
+    .index("by_user_login", ["userId", "loginId"])
+    .index("by_login", ["loginId"]),
 
   // ============ DEVELOPMENT CREDENTIALS ============
   // Secure storage for API keys, deploy keys, and other credentials (Development team only)
