@@ -38,6 +38,7 @@ FedexApp.queue.push(function (app) {
     els.loaderEl.setAttribute("aria-hidden", "true");
     if (mode === "results") {
       els.drop.classList.add("is-results");
+      app.syncMixCollapsed();
       if (els.mathFace) els.mathFace.setAttribute("aria-hidden", "false");
       if (els.headerUpload) els.headerUpload.hidden = false;
     } else {
@@ -162,6 +163,9 @@ FedexApp.queue.push(function (app) {
       app.playResultsEnter();
       app.setStatus("");
       els.fileInput.value = "";
+      if (window.FedexHost && window.FedexHost.tellParent) {
+        window.FedexHost.tellParent({ type: "audit-open", open: true });
+      }
     } catch (error) {
       var leftover = 2000 - (Date.now() - started);
       if (leftover > 0) await app.wait(leftover);

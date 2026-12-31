@@ -17,6 +17,7 @@
             html.classList.add(appearance);
             html.setAttribute("data-shell", appearance);
           }
+          if (window.parent && window.parent !== window) html.classList.add("is-embed");
         } catch (error) {}
       })();
     </script>
@@ -28,7 +29,7 @@
       href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="css/app.css?v=20261213a" />
+    <link rel="stylesheet" href="css/app.css?v=20261231h" />
   </head>
   <body>
     <main class="shell">
@@ -80,7 +81,7 @@
             <div class="drop-face is-drop" id="drop-face">
               <span class="drop-step">1</span>
               <h2>FedEx invoice</h2>
-              <p class="hint">Detailed billing CSV with tracking IDs, not the invoice list.</p>
+              <p class="hint">Billing export with a tracking ID on each row.</p>
               <div class="drop-formats" aria-hidden="true">
                 <span>CSV</span>
                 <span>XLSX</span>
@@ -140,6 +141,29 @@
               <p class="ca-loader-phase" id="loader-text">Finding fees to check</p>
             </div>
             <div class="drop-face is-math" id="math-face" aria-hidden="true">
+              <button
+                class="mix-head"
+                id="mix-toggle"
+                type="button"
+                aria-expanded="true"
+                aria-controls="totals"
+                aria-label="Hide summary"
+              >
+                <span class="mix-head-copy" id="mix-head-copy"></span>
+                <span class="mix-toggle-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="18" height="18">
+                    <path
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1.85"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      d="M6 9l6 6 6-6"
+                    />
+                  </svg>
+                </span>
+              </button>
+              <div class="mix-body">
               <div class="mix" id="totals">
                 <div class="mix-chart">
                   <svg id="mix-svg" viewBox="0 0 120 120" role="img" aria-labelledby="mix-label">
@@ -191,6 +215,8 @@
                     <span class="mix-item-num" id="mix-skip">0</span>
                   </button>
                 </div>
+                <div class="mix-stats" id="mix-stats"></div>
+              </div>
               </div>
             </div>
           </div>
@@ -200,8 +226,6 @@
       <p class="banner error hidden" id="error"></p>
 
       <section id="results" class="hidden">
-        <p class="quick-look" id="quick-look"></p>
-
         <div class="toolbar">
           <input
             class="filter"
@@ -415,12 +439,12 @@
     <script src="js/Models/Catalog.js?v=20261213a"></script>
     <script src="js/Models/Audit.js?v=20261213a"></script>
     <script src="js/Services/Workbook.js?v=20261213a"></script>
-    <script src="js/Services/HostBridge.js?v=20261213a"></script>
-    <script src="js/App/Environment.js?v=20261213a"></script>
+    <script src="js/Services/HostBridge.js?v=20261231a"></script>
+    <script src="js/App/Environment.js?v=20261231g"></script>
     <script src="js/App/Markup.js?v=20261213a"></script>
-    <script src="js/App/DropScreen.js?v=20261213a"></script>
-    <script src="js/App/ResultsScreen.js?v=20261213a"></script>
+    <script src="js/App/DropScreen.js?v=20261231f"></script>
+    <script src="js/App/ResultsScreen.js?v=20261231g"></script>
     <script src="js/App/Dialogs.js?v=20261213a"></script>
-    <script src="js/App/Coordinator.js?v=20261213a"></script>
+    <script src="js/App/Coordinator.js?v=20261231g"></script>
   </body>
 </html>

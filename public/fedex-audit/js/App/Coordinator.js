@@ -77,17 +77,39 @@ FedexApp.queue.push(function (app) {
       app.renderTable({ resetPage: true });
     });
   }
+  function firstSortDir(key) {
+    return key === "recover" ? -1 : 1;
+  }
+
+  // Column click: first direction, opposite, then back to default recover high-to-low.
   document.querySelectorAll(".audit-table .sort-btn").forEach(function (btn) {
     btn.addEventListener("click", function () {
       var key = btn.getAttribute("data-sort");
-      if (state.sortKey === key) state.sortDir = state.sortDir === 1 ? -1 : 1;
-      else {
+      if (state.sortUser && state.sortKey === key) {
+        if (state.sortDir === firstSortDir(key)) {
+          state.sortDir = -firstSortDir(key);
+        } else {
+          state.sortKey = "recover";
+          state.sortDir = -1;
+          state.sortUser = false;
+        }
+      } else {
         state.sortKey = key;
-        state.sortDir = key === "recover" ? -1 : 1;
+        state.sortDir = firstSortDir(key);
+        state.sortUser = true;
       }
       app.renderTable({ resetPage: true });
     });
   });
+
+  if (els.mixToggle) {
+    els.mixToggle.addEventListener("click", function (event) {
+      event.preventDefault();
+      event.stopPropagation();
+      app.toggleMixCollapsed();
+    });
+  }
+  app.syncMixCollapsed();
 
   if (els.mixLegend) {
     els.mixLegend.addEventListener("click", function (event) {

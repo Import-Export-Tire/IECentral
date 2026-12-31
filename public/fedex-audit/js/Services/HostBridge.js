@@ -49,14 +49,37 @@
     }
   }
 
+  function tellParent(payload) {
+    if (!root.parent || root.parent === root) return;
+    root.parent.postMessage(
+      Object.assign({ source: "fedex-audit" }, payload),
+      root.location.origin
+    );
+  }
+
+  // React header Flags / File / start-over. Same buttons, just clicked from outside the iframe.
+  function runCommand(action) {
+    var ids = {
+      flags: "exceptions-open",
+      file: "file-guide-open",
+      "start-over": "header-upload",
+    };
+    var el = document.getElementById(ids[action] || "");
+    if (el) el.click();
+  }
+
   function bootTheme() {
     var stored = readStoredTheme();
     applyTheme(stored.theme, stored.appearance);
+    if (root.parent && root.parent !== root) {
+      document.documentElement.classList.add("is-embed");
+    }
     root.addEventListener("message", function (event) {
       if (event.origin !== root.location.origin) return;
       var data = event.data;
-      if (!data || data.source !== "iecentral" || data.type !== "theme") return;
-      applyTheme(data.theme, data.appearance);
+      if (!data || data.source !== "iecentral") return;
+      if (data.type === "theme") applyTheme(data.theme, data.appearance);
+      if (data.type === "command") runCommand(data.action);
     });
     askParent("theme-request");
   }
@@ -108,5 +131,6 @@
     applyTheme: applyTheme,
     bootTheme: bootTheme,
     loadCatalog: loadCatalog,
+    tellParent: tellParent,
   };
 });

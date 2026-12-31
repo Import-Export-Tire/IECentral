@@ -20,6 +20,8 @@ FedexApp.queue.push(function (app) {
     mixCheck: document.getElementById("mix-check"),
     mixValid: document.getElementById("mix-valid"),
     mixSkip: document.getElementById("mix-skip"),
+    mixToggle: document.getElementById("mix-toggle"),
+    mixHeadCopy: document.getElementById("mix-head-copy"),
     statusEl: document.getElementById("status"),
     errorEl: document.getElementById("error"),
     results: document.getElementById("results"),
@@ -35,7 +37,7 @@ FedexApp.queue.push(function (app) {
     sheetStatus: document.getElementById("sheet-status"),
     loaderEl: document.getElementById("loader"),
     loaderText: document.getElementById("loader-text"),
-    quickLook: document.getElementById("quick-look"),
+    mixStats: document.getElementById("mix-stats"),
   };
 
   // MARK: - Session
@@ -50,9 +52,15 @@ FedexApp.queue.push(function (app) {
     query: "",
     sortKey: "recover",
     sortDir: -1,
+    sortUser: false, // false = default recover desc, no arrow on the headers
     openRows: {},
     busy: false,
+    mixCollapsed: false,
   };
+
+  try {
+    app.state.mixCollapsed = localStorage.getItem("fedex-mix-collapsed") === "1";
+  } catch (error) {}
 
   app.VERDICT_RANK = { check: 0, valid: 1, skip: 2 };
 
@@ -170,6 +178,22 @@ FedexApp.queue.push(function (app) {
     el.textContent = text;
   };
 
+  app.syncMixCollapsed = function () {
+    var collapsed = !!app.state.mixCollapsed;
+    app.els.drop.classList.toggle("is-mix-collapsed", collapsed);
+    if (!app.els.mixToggle) return;
+    app.els.mixToggle.setAttribute("aria-expanded", collapsed ? "false" : "true");
+    app.els.mixToggle.setAttribute("aria-label", collapsed ? "Show summary" : "Hide summary");
+  };
+
+  app.toggleMixCollapsed = function () {
+    app.state.mixCollapsed = !app.state.mixCollapsed;
+    try {
+      localStorage.setItem("fedex-mix-collapsed", app.state.mixCollapsed ? "1" : "0");
+    } catch (error) {}
+    app.syncMixCollapsed();
+  };
+
   app.closeAudit = function () {
     var els = app.els;
     var state = app.state;
@@ -179,6 +203,7 @@ FedexApp.queue.push(function (app) {
     state.query = "";
     state.sortKey = "recover";
     state.sortDir = -1;
+    state.sortUser = false;
     state.openRows = {};
     state.listPage = 1;
     state.pageSizeMode = "25";
@@ -190,6 +215,10 @@ FedexApp.queue.push(function (app) {
     els.results.classList.add("hidden");
     els.results.classList.remove("is-entering");
     if (els.listEl) els.listEl.innerHTML = "";
+    if (els.mixStats) els.mixStats.innerHTML = "";
     app.setStatus("");
+    if (window.FedexHost && window.FedexHost.tellParent) {
+      window.FedexHost.tellParent({ type: "audit-open", open: false });
+    }
   };
 });

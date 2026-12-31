@@ -251,16 +251,39 @@ FedexApp.queue.push(function (app) {
     document.querySelectorAll(".audit-table th[aria-sort]").forEach(function (th) {
       var btn = th.querySelector(".sort-btn");
       var key = btn && btn.getAttribute("data-sort");
+      var on = app.state.sortUser && key === app.state.sortKey && app.state.sortDir;
       th.setAttribute(
         "aria-sort",
-        key === app.state.sortKey ? (app.state.sortDir > 0 ? "ascending" : "descending") : "none"
+        on ? (app.state.sortDir > 0 ? "ascending" : "descending") : "none"
       );
     });
   }
 
-  function paintQuickLook(auditState) {
-    var el = app.els.quickLook;
-    if (!el || !auditState || !auditState.result) return;
+  function mixStat(label, value, sub, title, extraClass) {
+    return (
+      '<div class="mix-stat' +
+      (extraClass ? " " + extraClass : "") +
+      '">' +
+      '<p class="mix-stat-label">' +
+      app.escapeHtml(label) +
+      "</p>" +
+      '<p class="mix-stat-value"' +
+      (title ? ' title="' + app.escapeHtml(title) + '"' : "") +
+      ">" +
+      app.escapeHtml(value) +
+      (sub ? "<small>" + app.escapeHtml(sub) + "</small>" : "") +
+      "</p>" +
+      "</div>"
+    );
+  }
+
+  function paintMixStats(auditState) {
+    var el = app.els.mixStats;
+    if (!el) return;
+    if (!auditState || !auditState.result) {
+      el.innerHTML = "";
+      return;
+    }
     var summary = auditState.result.summary;
     var packages = summary.packageCount || 0;
     var rows = app.listedRows(auditState);
@@ -274,37 +297,40 @@ FedexApp.queue.push(function (app) {
       if (item.invoiceNumber) invoices[item.invoiceNumber] = true;
     });
     var invoiceIds = Object.keys(invoices);
-    var invoiceBit =
+    var invoiceLabel = invoiceIds.length === 1 ? "Invoice" : "Invoices";
+    var invoiceValue =
       invoiceIds.length === 1
-        ? "Invoice " + invoiceIds[0] + " · "
-        : invoiceIds.length > 1
-          ? invoiceIds.length.toLocaleString() + " invoices · "
-          : "";
-    var packBit =
+        ? invoiceIds[0]
+        : invoiceIds.length
+          ? invoiceIds.length.toLocaleString()
+          : "—";
+    var flaggedSub =
       rows.length === 0
-        ? "0 flagged"
-        : rows.length.toLocaleString() +
-          " flagged (" +
-          nSingle.toLocaleString() +
+        ? ""
+        : nSingle.toLocaleString() +
           " single · " +
           nDouble.toLocaleString() +
-          " double)";
-    var standBit = stand > 0 ? " · " + stand.toLocaleString() + " extras stand" : "";
-    el.textContent =
-      invoiceBit +
-      packages.toLocaleString() +
-      (packages === 1 ? " package · " : " packages · ") +
-      packBit +
-      standBit +
-      " · " +
-      app.money.format(summary.netCharge || 0) +
-      " billed · " +
-      app.money.format(summary.disputeAmount || 0) +
-      " to recover";
+          " double";
+    var html = [
+      mixStat(invoiceLabel, invoiceValue, "", invoiceIds.length === 1 ? invoiceIds[0] : ""),
+      mixStat("Packages", packages.toLocaleString()),
+      mixStat("Flagged", rows.length.toLocaleString(), flaggedSub),
+      mixStat("Billed", app.money.format(summary.netCharge || 0)),
+      mixStat("Recover", app.money.format(summary.disputeAmount || 0), "", "", "is-recover"),
+    ];
+    if (stand > 0) html.push(mixStat("Stand", stand.toLocaleString(), "extras still qualify"));
+    el.innerHTML = html.join("");
+    if (app.els.mixHeadCopy) {
+      app.els.mixHeadCopy.textContent =
+        rows.length.toLocaleString() +
+        " flagged · " +
+        app.money.format(summary.disputeAmount || 0) +
+        " recover";
+    }
   }
 
   app.render = function (auditState) {
-    paintQuickLook(auditState);
+    paintMixStats(auditState);
     paintMixChart();
     app.renderTable();
     app.els.results.classList.remove("hidden");
