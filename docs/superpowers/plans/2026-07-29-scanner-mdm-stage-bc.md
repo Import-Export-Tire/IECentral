@@ -31,7 +31,7 @@ Done on a hard-check failure.
 - **Lambdas are single-file, boto3 + stdlib only.** Deploy code-only changes with
   `aws lambda update-function-code`; no SAM build needed.
 - **Do not override git `user.email`.** This repo commits as
-  `Andy Barrows <andy.barrows@gmail.com>`; just `git commit`.
+  `IE Central`; just `git commit`.
 - **Android agent is debug-signed** (`CN=Android Debug`, `~/.android/debug.keystore`).
   Build: `JAVA_HOME=/opt/homebrew/opt/openjdk@17 ANDROID_HOME=~/Library/Android/sdk ./gradlew :app:assembleDebug`
 - **Device under test:** W08-001 (serial `19058522500842`) is Device Owner and account-free.
@@ -1887,7 +1887,7 @@ Expected: tests pass, no type errors, build succeeds.
 git push origin main && git log -1 --format='%h %an <%ae> %s'
 ```
 
-Expected: the push succeeds and the author is `Andy Barrows <andy.barrows@gmail.com>`. A
+Expected: the push succeeds and the author is `IE Central`. A
 different author causes Vercel to report `UNKNOWN` deploy status.
 
 - [ ] **Step 3: Set `rtDeviceId` for all three locations**

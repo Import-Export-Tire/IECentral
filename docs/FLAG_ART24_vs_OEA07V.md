@@ -1,16 +1,15 @@
 # FLAGGED FOR GEORGE — Falken (FAL) at R20 number mismatch
 
 **Date flagged:** 2026-05-29
-**Reporter:** Andy
 **Affected reports:** Sales Dashboard, Sales by Day, Sales History
 
 ## The problem
 
-Andy's Falken vendor report shows **R20 sold 417 Falken tires in May 2026**.
+the Falken vendor report shows **R20 sold 417 Falken tires in May 2026**.
 Our system (Sales Dashboard / Sales by Day / Sales History) shows **194
 sold + 2 customer returns** for the same period.
 
-## Root cause (per Andy)
+## Root cause
 
 > "He is using a different report to get us that number — ART24 report,
 > not the OEAVAL report."

@@ -69,7 +69,7 @@ Next to the other training tables in `defineSchema`, add:
 ```
 
 - [ ] **Step 3: Typecheck & commit**
-`cd /Users/andybarrows/IECentral && npx tsc --noEmit` (expect 0).
+`cd . && npx tsc --noEmit` (expect 0).
 ```bash
 git add convex/schema.ts
 git commit -m "feat(training): completions + assignments tables; session videoIds
@@ -682,7 +682,7 @@ Then in the employee branch add:
 ```
 
 - [ ] **Step 4: Build & commit**
-`cd /Users/andybarrows/IECentral && npx next build 2>&1 | tail -15` (must complete; `/training` compiles).
+`cd . && npx next build 2>&1 | tail -15` (must complete; `/training` compiles).
 ```bash
 git add components/training/EmployeeTraining.tsx components/training/VideoPlayerModal.tsx app/training/page.tsx components/Sidebar.tsx
 git commit -m "feat(training): employee self-serve assigned-video view + sidebar item

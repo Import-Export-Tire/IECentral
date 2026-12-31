@@ -20,7 +20,7 @@
 
 April activity exists in **both** the 30 manual `dealerRebateUploads` (files like `IET-oea07v_040326.csv`, uploaded Mar 19–Apr 6) **and** `jmkUploadHistory` reportingMonth `202604` (27 files). Backfilling from both double-counts April. March daily files are **not** in `jmkUploadHistory` (only 202604/202605/202606 exist), so March lives only in the manual uploads.
 
-**Recommended resolution (encoded in Task 9):** Treat `jmkUploadHistory` as the single source of truth for **April onward** (delete manual `dealerRebateUploads` for April+, ingest 202604/202605/202606 from S3), and **recompute March-only** manual uploads in place from their stored `resultData`. Confirm with Andy that the `jmkUploadHistory` April files are complete before deleting the manual April rows.
+**Recommended resolution (encoded in Task 9):** Treat `jmkUploadHistory` as the single source of truth for **April onward** (delete manual `dealerRebateUploads` for April+, ingest 202604/202605/202606 from S3), and **recompute March-only** manual uploads in place from their stored `resultData`. Confirm that the `jmkUploadHistory` April files are complete before deleting the manual April rows.
 
 ---
 
@@ -583,7 +583,7 @@ Note: `dealerRebateUploads.uploadedBy` is `v.id("users")` (required). Decide a s
 
 ## Task 9: Backfill history (April/May/June from S3; recompute March)
 
-> ⚠️ Resolve the OPEN DECISION above with Andy first. Plan assumes: jmkUploadHistory is source-of-truth for April+, March recomputed from manual uploads' resultData.
+> ⚠️ Resolve the OPEN DECISION above before running it. Plan assumes: jmkUploadHistory is source-of-truth for April+, March recomputed from manual uploads' resultData.
 
 **Files:**
 - Create: `convex/dealerRebatesBackfill.ts` — `internalAction backfillFromJmkHistory`.
@@ -625,13 +625,13 @@ export const recomputeLegacyResultData = internalMutation({
   },
 });
 ```
-*(Per-dealer-per-row qty isn't recoverable from legacy `resultData` because it lacks the dealer name column; acceptable since Task 9 then re-ingests April+ from S3 with full fidelity, and March is small. If March per-dealer qty fidelity is required, re-ingest March source files too if Andy can provide them.)*
+*(Per-dealer-per-row qty isn't recoverable from legacy `resultData` because it lacks the dealer name column; acceptable since Task 9 then re-ingests April+ from S3 with full fidelity, and March is small. If March per-dealer qty fidelity is required, re-ingest March source files too if the March source files are available.)*
 
 - [ ] **Step 2: `backfillFromJmkHistory` internalAction** — list `jmkUploadHistory` where reportType `OEA07V`; for each, S3 `GetObject(s3Key)`, load active dealers, `aggregate()`, then `saveUploadAuto` per program with `s3Key` (idempotent). Process months April(202604)/May(202605)/June(202606).
 
 - [ ] **Step 3: Delete double-counting manual April rows** — `deleteUploadsFromMonth` removes manual `dealerRebateUploads` whose activity month ≥ 2026-04 before/after backfill (since S3 ingest now owns April+). Run order: recompute March (Step 1) → delete manual April+ → backfill April+ from S3.
 
-- [ ] **Step 4: Run backfill against PROD (with Andy's go-ahead)** and verify:
+- [ ] **Step 4: Run backfill against PROD (with the go-ahead)** and verify:
 
 ```bash
 npx convex run dealerRebates:recomputeLegacyResultData '{}'
@@ -646,7 +646,7 @@ Expected: `2026-05` and `2026-06` populated; April not doubled; totals ~4× prio
 
 ## Task 10: Verify against a real JMK report
 
-- [ ] **Step 1:** Pick one dealer + one month where Andy has the JMK actual. Compare `getDealerMonthlyTotals({search})` cell to the JMK number. They should match (net tires).
+- [ ] **Step 1:** Pick one dealer + one month where staff has the JMK actual. Compare `getDealerMonthlyTotals({search})` cell to the JMK number. They should match (net tires).
 - [ ] **Step 2:** If off, check: (a) returns sign on that dealer, (b) dealer not enrolled / wrong JMK mapping, (c) store-transfer accounts (r20/r25/w08*) inclusion. Document any residual delta.
 - [ ] **Step 3:** Confirm dashboard `THIS MONTH` is non-zero once June files are ingested.
 

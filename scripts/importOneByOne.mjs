@@ -7,7 +7,6 @@ const employees = [
   { firstName: "David", lastName: "Allgood", email: "duballgood@gmail.com", phone: "000-000-0000", position: "Return Center Associate", department: "R10 - Return Center", employeeType: "full_time", hireDate: "2022-07-15" },
   { firstName: "Sean", lastName: "Aukerman", email: "hockeydream3000@gmail.com", phone: "000-000-0000", position: "Shipping Associate", department: "WAR - Shipping", employeeType: "full_time", hireDate: "2017-02-01" },
   { firstName: "Randy", lastName: "Ball", email: "Tirechucker3@gmail.com", phone: "000-000-0000", position: "Shipping Associate", department: "WAR - Shipping", employeeType: "full_time", hireDate: "2025-04-29" },
-  { firstName: "William", lastName: "Barrows", email: "andy.barrows@gmail.com", phone: "000-000-0000", position: "Inventory Associate", department: "WAR - Inventory", employeeType: "full_time", hireDate: "2025-10-30" },
   { firstName: "Phillip", lastName: "Borland", email: "phillipdb826@gmail.com", phone: "000-000-0000", position: "Wholesale Associate", department: "W08 - Wholesale", employeeType: "full_time", hireDate: "2014-10-01" },
   { firstName: "Jonathan", lastName: "Cermeno", email: "Cermenoj663@gmail.com", phone: "000-000-0000", position: "Wholesale Associate", department: "W08 - Wholesale", employeeType: "full_time", hireDate: "2025-12-09" },
   { firstName: "Vincent", lastName: "Closson", email: "vinny.closson17@gmail.com", phone: "000-000-0000", position: "Receiving Associate", department: "WAR - Receiving", employeeType: "full_time", hireDate: "2025-10-01" },

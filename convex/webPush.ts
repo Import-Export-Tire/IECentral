@@ -104,7 +104,7 @@ export const sendToUser = internalAction({
 
     const vapidPublicKey = process.env.VAPID_PUBLIC_KEY;
     const vapidPrivateKey = process.env.VAPID_PRIVATE_KEY;
-    const vapidSubject = process.env.VAPID_SUBJECT || "mailto:andy@ietires.com";
+    const vapidSubject = process.env.VAPID_SUBJECT || "mailto:techsupport@ietires.com";
 
     if (!vapidPublicKey || !vapidPrivateKey) {
       console.error("VAPID keys not configured");

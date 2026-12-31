@@ -3,7 +3,7 @@ import { mutation, query, action, internalQuery } from "./_generated/server";
 import { Id } from "./_generated/dataModel";
 
 // ============ QBWC SESSION MANAGEMENT ============
-// Persistent session storage for serverless environments (AWS Amplify)
+// Persistent session storage for serverless hosts
 
 export const createQbwcSession = mutation({
   args: {

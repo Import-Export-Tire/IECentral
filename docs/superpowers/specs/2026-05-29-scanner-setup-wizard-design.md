@@ -1,7 +1,7 @@
 # Scanner Setup Wizard — Design
 
 **Status:** Draft — awaiting implementation
-**Author:** Andy Barrows (drafted with Claude)
+**Author:** IE Central (drafted with Claude)
 **Date:** 2026-05-29
 **Repo affected:** `IECentral`
 
@@ -11,7 +11,7 @@ Replace the current scanner provisioning workflow (local Bash script + half-fini
 
 ## Motivation
 
-Today's scanner setup requires Andy to:
+Today's scanner setup requires a terminal:
 1. Connect to the scanner via USB on a Mac with `adb` installed
 2. Open Terminal
 3. Run `./setup-tc51.sh` from `~/Desktop/scanner-setup/`
@@ -19,7 +19,7 @@ Today's scanner setup requires Andy to:
 5. Manually approve Device Admin on the scanner
 6. Set the PIN on the scanner
 
-This is fine for Andy but unworkable for other admins or future warehouse managers in other cities. The half-finished `tools/scanner-setup/` Node CLI was an attempt to polish this but still requires `npm install`, `npx ts-node`, and Terminal familiarity.
+That is workable for someone who lives in a terminal, and unworkable for other admins or future warehouse managers in other cities. The half-finished `tools/scanner-setup/` Node CLI was an attempt to polish this but still requires `npm install`, `npx ts-node`, and Terminal familiarity.
 
 A web wizard removes all of those constraints. Admin opens IECentral in Chrome on whatever Mac/Windows machine has the scanner plugged in. Browser-resident ADB. One UI. No install.
 
@@ -184,7 +184,7 @@ Each install step is idempotent. Re-running it does not break anything, so resum
 #### What gets retired
 
 - `tools/scanner-setup/` (Node CLI) — kept in the repo for one release with a deprecation README, then removed in a follow-up PR.
-- `~/Desktop/scanner-setup/setup-tc51.sh` — Andy's local Bash script. Stays as a "break-glass / advanced manual setup" tool, documented as legacy.
+- `~/Desktop/scanner-setup/setup-tc51.sh` — the local Bash script. Stays as a "break-glass / advanced manual setup" tool, documented as legacy.
 
 ### Section 4 — Testing strategy
 

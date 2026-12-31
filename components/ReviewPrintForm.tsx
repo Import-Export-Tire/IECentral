@@ -80,7 +80,7 @@ export default function ReviewPrintForm({ person, type, pageBreak = true }: { pe
         <tbody>
           <tr>
             <td style={{ paddingTop: "12px", width: "50%" }}><div style={{ borderTop: "1px solid #000", paddingTop: "3px" }}>Reviewer &nbsp; Date: ________</div></td>
-            <td style={{ paddingTop: "12px", paddingLeft: "20px" }}><div style={{ borderTop: "1px solid #000", paddingTop: "3px" }}>Andy Barrows &nbsp; Date: ________</div></td>
+            <td style={{ paddingTop: "12px", paddingLeft: "20px" }}><div style={{ borderTop: "1px solid #000", paddingTop: "3px" }}>Manager &nbsp; Date: ________</div></td>
           </tr>
           <tr>
             <td style={{ paddingTop: "16px" }}><div style={{ borderTop: "1px solid #000", paddingTop: "3px" }}>Terry &nbsp; Date: ________</div></td>

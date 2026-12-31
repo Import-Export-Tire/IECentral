@@ -10,7 +10,7 @@ import { useEffect } from "react";
  * "checking for new SW" actually happens promptly when an old client
  * loads the app.
  *
- * Background: Andy 5/29 — removed dashboard widgets (Tire Quote of the
+ * Background: 5/29 — removed dashboard widgets (Tire Quote of the
  * Day) kept appearing for users whose PWA was on a stale service worker.
  * The old SW was happily serving the old JS bundle from cache for hours
  * after deploys.

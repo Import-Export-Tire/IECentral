@@ -1,4 +1,4 @@
-// Apply the audit-flagged fixes Andy authorized 5/27:
+// Apply the audit-flagged fixes from 5/27:
 //  - Clear stale terminationDate / terminationReason on active reactivated records
 //  - Patch David Allgood + Emerson Long hireDate to XLSX values
 //  - Send all "(none)" locationId records to Latrobe
@@ -10,7 +10,11 @@
 import { ConvexHttpClient } from "convex/browser";
 
 const DRY_RUN = !!process.env.DRY_RUN;
-const ANDY = "jd711szqxd2fb870qa5cr92nts7xdxxh";
+const REQUESTING_USER_ID = process.env.REQUESTING_USER_ID;
+if (!REQUESTING_USER_ID) {
+  console.error("Set REQUESTING_USER_ID to a super_admin user id.");
+  process.exit(1);
+}
 
 async function main() {
   const c = new ConvexHttpClient(process.env.NEXT_PUBLIC_CONVEX_URL);
@@ -61,7 +65,7 @@ async function main() {
         personnelId: p._id,
         terminationDate: "",
         terminationReason: "",
-        requestingUserId: ANDY,
+        requestingUserId: REQUESTING_USER_ID,
       });
       cleared++;
     } catch (e) { errors++; console.error(`  clear ${p._id} (${p.firstName} ${p.lastName}):`, e.message); }
@@ -74,20 +78,20 @@ async function main() {
       await c.mutation("personnel:update", {
         personnelId: davidA._id,
         hireDate: "2025-08-01",
-        requestingUserId: ANDY,
+        requestingUserId: REQUESTING_USER_ID,
       });
       patched++;
       console.log("  ✓ David Allgood hireDate → 2025-08-01");
     } catch (e) { errors++; console.error("  David Allgood:", e.message); }
   }
 
-  // Pass 3: Emerson Long hireDate (location stays Corporate per Andy)
+  // Pass 3: Emerson Long hireDate (location stays Corporate)
   if (emersonL) {
     try {
       await c.mutation("personnel:update", {
         personnelId: emersonL._id,
         hireDate: "2021-10-06",
-        requestingUserId: ANDY,
+        requestingUserId: REQUESTING_USER_ID,
       });
       patched++;
       console.log("  ✓ Emerson Long hireDate → 2021-10-06");
@@ -100,7 +104,7 @@ async function main() {
       await c.mutation("personnel:update", {
         personnelId: p._id,
         locationId: latrobeId,
-        requestingUserId: ANDY,
+        requestingUserId: REQUESTING_USER_ID,
       });
       located++;
     } catch (e) { errors++; console.error(`  loc ${p._id} (${p.firstName} ${p.lastName}):`, e.message); }

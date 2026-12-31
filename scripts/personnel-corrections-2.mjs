@@ -1,4 +1,4 @@
-// Targeted personnel corrections from Andy's 5/27 review:
+// Targeted personnel corrections from the 5/27 review:
 // reactivate, relocate, and merge duplicate-name pairs that the prior
 // XLSX-sync (firstName+lastName exact match) didn't catch.
 //
@@ -7,7 +7,11 @@
 import { ConvexHttpClient } from "convex/browser";
 
 const DRY_RUN = !!process.env.DRY_RUN;
-const ANDY = "jd711szqxd2fb870qa5cr92nts7xdxxh";
+const REQUESTING_USER_ID = process.env.REQUESTING_USER_ID;
+if (!REQUESTING_USER_ID) {
+  console.error("Set REQUESTING_USER_ID to a super_admin user id.");
+  process.exit(1);
+}
 
 // (Name variants the user might use), target location name
 // `insertIfMissing` → create the record if no match is found at all
@@ -143,21 +147,21 @@ async function main() {
           employeeType: "full_time",
           hireDate: new Date().toISOString().slice(0, 10),
           locationId: step.locId,
-          userId: ANDY,
-          requestingUserId: ANDY,
+          userId: REQUESTING_USER_ID,
+          requestingUserId: REQUESTING_USER_ID,
         });
         inserted++;
       } else if (step.kind === "patch") {
-        const upd = { personnelId: step.id, locationId: step.locId, requestingUserId: ANDY };
+        const upd = { personnelId: step.id, locationId: step.locId, requestingUserId: REQUESTING_USER_ID };
         if (step.reactivate) upd.status = "active";
         await c.mutation("personnel:update", upd);
         patched++;
       } else if (step.kind === "merge") {
-        const upd = { personnelId: step.keeperId, locationId: step.locId, requestingUserId: ANDY };
+        const upd = { personnelId: step.keeperId, locationId: step.locId, requestingUserId: REQUESTING_USER_ID };
         if (step.reactivate) upd.status = "active";
         await c.mutation("personnel:update", upd);
         for (const id of step.loserIds) {
-          await c.mutation("personnel:remove", { personnelId: id, requestingUserId: ANDY });
+          await c.mutation("personnel:remove", { personnelId: id, requestingUserId: REQUESTING_USER_ID });
         }
         merged++;
       }

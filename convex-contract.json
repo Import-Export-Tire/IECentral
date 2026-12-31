@@ -1,0 +1,119 @@
+{
+  "deployment": "prod:outstanding-dalmatian-787",
+  "url": "https://outstanding-dalmatian-787.convex.cloud",
+  "note": "npx convex deploy replaces the entire live backend. It does not merge. Every feature clone must keep the modules below before anyone publishes Convex from that folder.",
+  "clones": {
+    "IECentral-scanner-fleet": {
+      "path": "C:\\Users\\chill\\Dev\\Projects\\IECentral-scanner-fleet",
+      "owns": ["equipment.assignScanner", "equipment.unassignScanner", "scannerMdm", "scannerFleetUsage"]
+    },
+    "IECentral-vault": {
+      "path": "C:\\Users\\chill\\Dev\\Projects\\IECentral-vault",
+      "owns": ["vault", "vaultCatalog"]
+    },
+    "IECentral-asset-inventory": {
+      "path": "C:\\Users\\chill\\Dev\\Projects\\IECentral-asset-inventory",
+      "owns": ["assetInventory"]
+    },
+    "IECentral-tire-profit": {
+      "path": "C:\\Users\\chill\\Dev\\Projects\\IECentral-tire-profit",
+      "owns": []
+    },
+    "IECentral-fedex-audit": {
+      "path": "C:\\Users\\chill\\Dev\\Projects\\IECentral-fedex-audit",
+      "owns": []
+    }
+  },
+  "keepModules": [
+    "vault",
+    "vaultCatalog",
+    "scannerMdm",
+    "scannerFleetUsage",
+    "equipment"
+  ],
+  "functions": {
+    "equipment.js:assignScanner": {
+      "owner": "IECentral-scanner-fleet",
+      "requiredArgs": ["scannerId", "userId"],
+      "optionalArgs": ["assignedName", "personnelId", "notes"],
+      "neverRequired": ["personnelId", "assignedName"]
+    },
+    "equipment.js:unassignScanner": {
+      "owner": "IECentral-scanner-fleet",
+      "requiredArgs": ["scannerId", "userId"],
+      "optionalArgs": ["notes"]
+    },
+    "scannerMdm.js:listSiteCodes": {
+      "owner": "IECentral-scanner-fleet",
+      "requiredArgs": []
+    },
+    "scannerFleetUsage.js:record": {
+      "owner": "IECentral-scanner-fleet",
+      "requiredArgs": ["action", "requestingUserId"]
+    },
+    "scannerFleetUsage.js:listStats": {
+      "owner": "IECentral-scanner-fleet",
+      "requiredArgs": ["requestingUserId"]
+    },
+    "scannerFleetUsage.js:wipe": {
+      "owner": "IECentral-scanner-fleet",
+      "requiredArgs": ["requestingUserId"]
+    },
+    "vault.js:status": {
+      "owner": "IECentral-vault",
+      "requiredArgs": ["userId"]
+    },
+    "vaultCatalog.js:list": {
+      "owner": "IECentral-vault",
+      "requiredArgs": ["userId"]
+    },
+    "assetInventory.js:list": {
+      "owner": "IECentral-asset-inventory",
+      "requiredArgs": ["requestingUserId"],
+      "optionalArgs": ["locationId"],
+      "live": false
+    }
+  },
+  "smoke": {
+    "queries": [
+      { "path": "locations:list", "expect": "array" },
+      { "path": "locations:listActive", "expect": "array" },
+      { "path": "locations:listActiveWarehouses", "expect": "array" },
+      { "path": "equipment:listScanners", "expect": "array" },
+      { "path": "equipment:listPickers", "expect": "array" },
+      { "path": "equipment:listVehicles", "expect": "array" },
+      { "path": "equipment:listActivePersonnel", "expect": "array" },
+      { "path": "scannerMdm:listSiteCodes", "expect": "array" },
+      { "path": "scannerMdm:listMdmConfigs", "expect": "array" },
+      { "path": "personnel:listAll", "args": {}, "expect": "array" },
+      { "path": "auth:getAllUsers", "expect": "array" },
+      { "path": "systemBanners:getActive", "expect": "array" },
+      { "path": "holidays:list", "expect": "array" },
+      { "path": "groups:list", "expect": "array" }
+    ],
+    "exist": [
+      {
+        "path": "equipment:assignScanner",
+        "kind": "mutation",
+        "mustNotRequire": ["personnelId", "assignedName"]
+      },
+      { "path": "equipment:unassignScanner", "kind": "mutation" },
+      { "path": "scannerFleetUsage:record", "kind": "mutation" },
+      { "path": "scannerFleetUsage:listStats", "kind": "query" },
+      { "path": "scannerFleetUsage:wipe", "kind": "mutation" },
+      { "path": "vault:status", "kind": "query" },
+      { "path": "vaultCatalog:list", "kind": "query" },
+      { "path": "auth:login", "kind": "mutation" },
+      { "path": "auth:getUser", "kind": "query" },
+      { "path": "dashboardSettings:getSettingsWithDefaults", "kind": "query" }
+    ]
+  },
+  "beforeDeploy": [
+    "Do not run npx convex deploy from an agent. Connor publishes.",
+    "This folder's convex/ must contain every keepModules file.",
+    "Copy missing modules from the owner clone listed in clones, then compare npx convex function-spec --prod.",
+    "Abort if equipment.js:assignScanner would make personnelId required.",
+    "Abort if any functions.* identifier is missing from the files about to upload.",
+    "Production Vercel buildCommand must not npx convex deploy until the published tree has keepModules."
+  ]
+}

@@ -14,7 +14,7 @@ export const REVIEW_TYPE_LABEL: Record<ReviewType, string> = {
   annual: "Annual Review",
 };
 
-// Target areas (Andy): Attendance, Competence, Ability to do the job.
+// Target areas: Attendance, Competence, Ability to do the job.
 const NINETY_DAY: ReviewQuestion[] = [
   { id: "att_ontime", section: "Attendance", text: "Arrives on time and ready to work" },
   { id: "att_dependable", section: "Attendance", text: "Dependable — few or no unexcused absences" },
@@ -62,7 +62,7 @@ export function computeAverage(ratings: Record<string, number>): number {
   return Math.round((vals.reduce((a, b) => a + b, 0) / vals.length) * 100) / 100;
 }
 
-// Wage-increase tiers (Andy's table). Bands: <2.5, [2.5,3.5), [3.5,4.5), >=4.5.
+// Wage-increase tiers. Bands: <2.5, [2.5,3.5), [3.5,4.5), >=4.5.
 export interface RaiseTier {
   band: string;
   ninetyDay: string;

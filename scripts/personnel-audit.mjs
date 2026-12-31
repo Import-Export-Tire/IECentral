@@ -15,7 +15,7 @@
 import XLSX from "xlsx";
 import { ConvexHttpClient } from "convex/browser";
 
-const XLSX_PATH = "/Users/andybarrows/Downloads/Book2.xlsx";
+const XLSX_PATH = "Book2.xlsx";
 
 const CLASS_TO_LOCATION_NAME = {
   "301-Admin": "Corporate",

@@ -1,5 +1,5 @@
 {
-  "buildCommand": "if [ \"$VERCEL_ENV\" = \"production\" ]; then npx convex deploy --cmd 'next build'; else npx next build; fi",
+  "buildCommand": "if [ \"$VERCEL_ENV\" = \"production\" ]; then npx convex deploy --skip-large-indexes-check --cmd 'next build'; else npx next build; fi",
   "crons": [
     {
       "path": "/api/reports/auto-process",

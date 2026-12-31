@@ -68,7 +68,7 @@
 - [ ] **Step 1: Confirm starting state**
 
 ```bash
-cd /Users/andybarrows/IECentral
+cd .
 git rev-parse --abbrev-ref HEAD
 git status --short
 ```
@@ -77,7 +77,7 @@ Expected: on `main`, with the long-standing `android/scanner-agent/.gradle/*` mo
 - [ ] **Step 2: Create the feature branch**
 
 ```bash
-cd /Users/andybarrows/IECentral
+cd .
 git checkout -b feat/scanner-setup-wizard
 ```
 Expected: `Switched to a new branch 'feat/scanner-setup-wizard'`.
@@ -102,7 +102,7 @@ git status --short android/scanner-agent/
 - [ ] **Step 1: Install the four yume-chan packages**
 
 ```bash
-cd /Users/andybarrows/IECentral
+cd .
 npm install @yume-chan/adb @yume-chan/adb-credential-web @yume-chan/adb-daemon-webusb @yume-chan/stream-extra
 ```
 
@@ -118,7 +118,7 @@ Expected: all four lines present with version strings.
 - [ ] **Step 3: TypeScript check (existing code shouldn't break)**
 
 ```bash
-cd /Users/andybarrows/IECentral
+cd .
 npx tsc --noEmit 2>&1 | head -20
 ```
 Expected: same baseline (any pre-existing errors are noise; no NEW errors introduced).
@@ -126,7 +126,7 @@ Expected: same baseline (any pre-existing errors are noise; no NEW errors introd
 - [ ] **Step 4: Commit**
 
 ```bash
-cd /Users/andybarrows/IECentral
+cd .
 git status --short
 # Confirm only package.json + package-lock.json staged.
 # If gradle files show up, do NOT add them.
@@ -144,7 +144,7 @@ git commit -m "chore(deps): add ya-webadb packages for browser-side ADB"
 - [ ] **Step 1: Confirm placement**
 
 ```bash
-sed -n '1025,1050p' /Users/andybarrows/IECentral/convex/schema.ts
+sed -n '1025,1050p' ./convex/schema.ts
 ```
 Expected: see end of `scannerProvisionCodes` table.
 
@@ -168,7 +168,7 @@ Expected: see end of `scannerProvisionCodes` table.
 - [ ] **Step 3: Deploy + verify**
 
 ```bash
-cd /Users/andybarrows/IECentral
+cd .
 npx convex dev --once
 ```
 Expected: "Convex functions ready!" with no schema errors.
@@ -176,7 +176,7 @@ Expected: "Convex functions ready!" with no schema errors.
 - [ ] **Step 4: Commit**
 
 ```bash
-cd /Users/andybarrows/IECentral
+cd .
 git add convex/schema.ts
 git status --short
 # Confirm only convex/schema.ts staged. Do NOT add gradle noise.
@@ -190,7 +190,7 @@ git commit -m "feat(scanner-setup): add scannerSetupLogs table"
 **Files:**
 - Modify: `convex/scannerMdm.ts` (append at end of file)
 
-- [ ] **Step 1: Append the mutation** to `/Users/andybarrows/IECentral/convex/scannerMdm.ts`:
+- [ ] **Step 1: Append the mutation** to `./convex/scannerMdm.ts`:
 
 ```ts
 // ============ SETUP LOGS ============
@@ -231,7 +231,7 @@ If `mutation`, `query`, and `v` aren't already imported at the top of the file, 
 - [ ] **Step 2: Deploy**
 
 ```bash
-cd /Users/andybarrows/IECentral
+cd .
 npx convex dev --once
 ```
 Expected: clean.
@@ -239,7 +239,7 @@ Expected: clean.
 - [ ] **Step 3: Smoke-test via CLI** (need a real scanner _id from dev)
 
 ```bash
-cd /Users/andybarrows/IECentral
+cd .
 # Find any existing scanner _id for testing:
 npx convex run --prod=false scannerMdm:getScannerFleetOverview '{}' 2>/dev/null | grep -oE '"_id":"[^"]*"' | head -1
 # Take that ID, then:
@@ -255,7 +255,7 @@ If you can't find a real scanner _id without expensive exploration, skip the liv
 - [ ] **Step 4: Commit**
 
 ```bash
-cd /Users/andybarrows/IECentral
+cd .
 git add convex/scannerMdm.ts
 git commit -m "feat(scanner-setup): logScannerSetupStep mutation + listSetupLogsByScanner query"
 ```
@@ -299,7 +299,7 @@ export const markScannerSetupComplete = mutation({
 - [ ] **Step 2: Deploy + smoke-test**
 
 ```bash
-cd /Users/andybarrows/IECentral
+cd .
 npx convex dev --once
 # Smoke-test only if you have a test scanner — otherwise rely on type checks
 ```
@@ -307,7 +307,7 @@ npx convex dev --once
 - [ ] **Step 3: Commit**
 
 ```bash
-cd /Users/andybarrows/IECentral
+cd .
 git add convex/scannerMdm.ts
 git commit -m "feat(scanner-setup): markScannerSetupComplete mutation"
 ```
@@ -322,7 +322,7 @@ git commit -m "feat(scanner-setup): markScannerSetupComplete mutation"
 - [ ] **Step 1: Read the existing handler**
 
 ```bash
-sed -n '40,70p' /Users/andybarrows/IECentral/aws/scanner-mdm/lambdas/fetch_apk.py
+sed -n '40,70p' ./aws/scanner-mdm/lambdas/fetch_apk.py
 ```
 
 - [ ] **Step 2: Add an `sha256` field to every S3 response** — for each of the three `app == "tiretrack"|"rtlocator"|"agent"` branches that already build a response dict, look up the object's metadata and include it. Replace the `get_latest_s3_apk` helper with a version that returns both the key AND the metadata, and update the response payloads.
@@ -393,7 +393,7 @@ And call it where needed.
 - [ ] **Step 3: Deploy the Lambda**
 
 ```bash
-cd /Users/andybarrows/IECentral/aws/scanner-mdm
+cd ./aws/scanner-mdm
 sam build && sam deploy --no-confirm-changeset 2>&1 | tail -20
 ```
 
@@ -409,7 +409,7 @@ Expected: response now includes `"sha256": "<hash-or-null>"`. The hash will be `
 - [ ] **Step 5: Commit**
 
 ```bash
-cd /Users/andybarrows/IECentral
+cd .
 git add aws/scanner-mdm/lambdas/fetch_apk.py
 git commit -m "feat(scanner-setup): return SHA-256 with APK download URLs"
 ```
@@ -610,7 +610,7 @@ Make sure `action` is in the import list at the top of `scannerMdm.ts`. If the f
 - [ ] **Step 2: Deploy + smoke-test**
 
 ```bash
-cd /Users/andybarrows/IECentral
+cd .
 npx convex dev --once
 # Action invocation via CLI:
 npx convex run --prod=false scannerMdm:getApkDownloadUrls '{"locationCode":"W08"}' 2>&1 | head -20
@@ -620,7 +620,7 @@ Expected: object with three keys (`tireTrack`, `rtLocator`, `scannerAgent`), eac
 - [ ] **Step 3: Commit**
 
 ```bash
-cd /Users/andybarrows/IECentral
+cd .
 git add convex/scannerMdm.ts
 git commit -m "feat(scanner-setup): getApkDownloadUrls action (fetches 3 presigned S3 URLs)"
 ```
@@ -822,7 +822,7 @@ export class WebAdbClient {
 - [ ] **Step 2: TypeScript check**
 
 ```bash
-cd /Users/andybarrows/IECentral
+cd .
 npx tsc --noEmit 2>&1 | grep "WebAdbClient" | head -5
 ```
 Expected: no errors. If yume-chan's API is slightly different (the library evolves), TypeScript will report the exact mismatch — adjust the calls to match the installed version's signatures. The pattern (connect → authenticate → sync/shell/subprocess) is stable across versions.
@@ -830,7 +830,7 @@ Expected: no errors. If yume-chan's API is slightly different (the library evolv
 - [ ] **Step 3: Commit**
 
 ```bash
-cd /Users/andybarrows/IECentral
+cd .
 git add app/equipment/scanners/setup/WebAdbClient.ts
 git commit -m "feat(scanner-setup): WebAdbClient wrapper around ya-webadb"
 ```
@@ -962,7 +962,7 @@ export async function fetchApk(
 - [ ] **Step 2: TS check**
 
 ```bash
-cd /Users/andybarrows/IECentral
+cd .
 npx tsc --noEmit 2>&1 | grep "apkManifest" | head -3
 ```
 Expected: blank.
@@ -970,7 +970,7 @@ Expected: blank.
 - [ ] **Step 3: Commit**
 
 ```bash
-cd /Users/andybarrows/IECentral
+cd .
 git add app/equipment/scanners/setup/apkManifest.ts
 git commit -m "feat(scanner-setup): apkManifest helper with SHA-256 verify + IDB cache"
 ```
@@ -1106,7 +1106,7 @@ export function useSetupSession() {
 - [ ] **Step 2: TS check + commit**
 
 ```bash
-cd /Users/andybarrows/IECentral
+cd .
 npx tsc --noEmit 2>&1 | grep "useSetupSession" | head -3
 git add app/equipment/scanners/setup/useSetupSession.ts
 git commit -m "feat(scanner-setup): useSetupSession state machine hook"
@@ -1238,7 +1238,7 @@ function StepBreadcrumb({ current, isDark }: { current: string; isDark: boolean 
 - [ ] **Step 2: TS check (expect missing-step-component errors — those are next tasks)**
 
 ```bash
-cd /Users/andybarrows/IECentral
+cd .
 npx tsc --noEmit 2>&1 | grep "SetupWizard" | head -10
 ```
 Expected: errors about missing imports for each `./steps/*` file. Note this in your DONE_WITH_CONCERNS — Tasks 14–20 will resolve them.
@@ -1246,7 +1246,7 @@ Expected: errors about missing imports for each `./steps/*` file. Note this in y
 - [ ] **Step 3: Commit**
 
 ```bash
-cd /Users/andybarrows/IECentral
+cd .
 git add app/equipment/scanners/setup/SetupWizard.tsx
 git commit -m "feat(scanner-setup): SetupWizard modal shell"
 ```
@@ -1323,7 +1323,7 @@ export function DeviceDetectStep({ session }: { session: Session }) {
 - [ ] **Step 2: TS check + commit**
 
 ```bash
-cd /Users/andybarrows/IECentral
+cd .
 npx tsc --noEmit 2>&1 | grep "DeviceDetectStep" | head -3
 git add app/equipment/scanners/setup/steps/DeviceDetectStep.tsx
 git commit -m "feat(scanner-setup): DeviceDetectStep (WebUSB connect)"
@@ -1388,7 +1388,7 @@ If `c.locationName` doesn't exist on the type, check the actual field — `listM
 - [ ] **Step 2: TS check + commit**
 
 ```bash
-cd /Users/andybarrows/IECentral
+cd .
 npx tsc --noEmit 2>&1 | grep "LocationStep" | head -3
 git add app/equipment/scanners/setup/steps/LocationStep.tsx
 git commit -m "feat(scanner-setup): LocationStep"
@@ -1483,7 +1483,7 @@ export function IdentityStep({ session }: { session: Session }) {
 - [ ] **Step 2: TS check + commit**
 
 ```bash
-cd /Users/andybarrows/IECentral
+cd .
 npx tsc --noEmit 2>&1 | grep "IdentityStep" | head -3
 git add app/equipment/scanners/setup/steps/IdentityStep.tsx
 git commit -m "feat(scanner-setup): IdentityStep (scanner number + RT device ID)"
@@ -1586,7 +1586,7 @@ If `storePendingProvision` returns a different shape (e.g. nested under `provisi
 - [ ] **Step 2: TS check + commit**
 
 ```bash
-cd /Users/andybarrows/IECentral
+cd .
 npx tsc --noEmit 2>&1 | grep "GenerateStep" | head -3
 git add app/equipment/scanners/setup/steps/GenerateStep.tsx
 git commit -m "feat(scanner-setup): GenerateStep (creates scanner + provision code)"
@@ -1871,7 +1871,7 @@ This step is large because installation has many sub-operations. The structure (
 - [ ] **Step 2: TS check (this is the most likely to have shape mismatches with the actual Convex API)**
 
 ```bash
-cd /Users/andybarrows/IECentral
+cd .
 npx tsc --noEmit 2>&1 | grep "InstallStep" | head -10
 ```
 
@@ -1880,7 +1880,7 @@ Resolve any errors by adjusting calls to match real Convex function signatures (
 - [ ] **Step 3: Commit**
 
 ```bash
-cd /Users/andybarrows/IECentral
+cd .
 git add app/equipment/scanners/setup/steps/InstallStep.tsx
 git commit -m "feat(scanner-setup): InstallStep (full ADB orchestration in browser)"
 ```
@@ -1969,7 +1969,7 @@ export function VerifyStep({ session }: { session: Session }) {
 - [ ] **Step 2: TS + commit**
 
 ```bash
-cd /Users/andybarrows/IECentral
+cd .
 npx tsc --noEmit 2>&1 | grep "VerifyStep" | head -3
 git add app/equipment/scanners/setup/steps/VerifyStep.tsx
 git commit -m "feat(scanner-setup): VerifyStep (polls scanner.isOnline)"
@@ -2033,7 +2033,7 @@ export function DoneStep({ session, onClose }: { session: Session; onClose: () =
 - [ ] **Step 2: TS + commit**
 
 ```bash
-cd /Users/andybarrows/IECentral
+cd .
 npx tsc --noEmit 2>&1 | grep "DoneStep" | head -3
 git add app/equipment/scanners/setup/steps/DoneStep.tsx
 git commit -m "feat(scanner-setup): DoneStep (summary + manual reminders)"
@@ -2093,7 +2093,7 @@ const webusbSupported = typeof navigator !== "undefined" && "usb" in navigator;
 - [ ] **Step 5: TS + smoke test**
 
 ```bash
-cd /Users/andybarrows/IECentral
+cd .
 npx tsc --noEmit 2>&1 | grep "equipment/scanners/page" | head -3
 # Run the dev server briefly to see the new button appear:
 # npm run dev → open http://localhost:3000/equipment/scanners
@@ -2103,7 +2103,7 @@ npx tsc --noEmit 2>&1 | grep "equipment/scanners/page" | head -3
 - [ ] **Step 6: Commit**
 
 ```bash
-cd /Users/andybarrows/IECentral
+cd .
 git add app/equipment/scanners/page.tsx
 git commit -m "feat(scanner-setup): add Setup New Scanner button to Scanner Manager"
 ```
@@ -2167,7 +2167,7 @@ This CLI is kept in the repo for one more release for emergency manual use (Blue
 - [ ] **Step 5: TS + commit**
 
 ```bash
-cd /Users/andybarrows/IECentral
+cd .
 npx tsc --noEmit 2>&1 | grep "equipment/scanners/\[id\]" | head -3
 git add app/equipment/scanners/\[id\]/page.tsx tools/scanner-setup/README.md
 git commit -m "feat(scanner-setup): Setup History on scanner detail + deprecate Node CLI"
@@ -2184,7 +2184,7 @@ git commit -m "feat(scanner-setup): Setup History on scanner detail + deprecate 
 - [ ] **Step 2: Start IECentral dev**
 
 ```bash
-cd /Users/andybarrows/IECentral
+cd .
 npm run dev
 ```
 
@@ -2214,7 +2214,7 @@ Navigate to `/equipment/scanners/<the-new-scanner-id>`. Expected: Setup History 
 
 For each fix:
 ```bash
-cd /Users/andybarrows/IECentral
+cd .
 # Edit the file...
 git add <specific-file>
 git commit -m "fix(scanner-setup): <what was broken and how it's fixed>"
@@ -2223,7 +2223,7 @@ git commit -m "fix(scanner-setup): <what was broken and how it's fixed>"
 - [ ] **Step 6: Final TypeScript pass**
 
 ```bash
-cd /Users/andybarrows/IECentral
+cd .
 npx tsc --noEmit 2>&1 | head -30
 ```
 

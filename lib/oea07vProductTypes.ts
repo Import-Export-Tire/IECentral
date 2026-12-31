@@ -24,7 +24,7 @@
  *                  FX  PA tire tax
  *   Deductions     CT  instant rebates and coupons (negative revenue)
  *
- * Everything above counts, per Andy 2026-08-10: fees and plans count in both
+ * Everything above counts, as of 2026-08-10: fees and plans count in both
  * dollars AND units.
  *
  * EXCLUDED — these are not sales:
@@ -33,7 +33,7 @@
  *            ~PTTY: LUNCH / FUEL / ADMIN EXPENSE, ~PTTY: MISC VEH EXP.
  *   XA       "=ENTER ITEM/SZ/MFG/MODEL" lines. Almost all are Adj/RS, which the
  *            transaction filter already drops; the residual Sld portion was
- *            ~$377 at R20 in July. Excluded per Andy 2026-08-10.
+ *            ~$377 at R20 in July. Excluded as of 2026-08-10.
  *
  * Z IS COUNTED, despite the "=ENTER THE DETAILS" description. Inspecting all 38
  * W08 rows for July 2026 showed real sales: item ID "MISC", transaction Sld,

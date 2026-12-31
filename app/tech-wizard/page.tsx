@@ -19,9 +19,7 @@ interface Message {
 
 // Allowed users for Tech Wizard access
 const ALLOWED_EMAILS = [
-  "andy@ietires.com",
   "nick@ietires.com",
-  "abarrows@ietires.com",
   "nquinn@ietires.com",
 ];
 

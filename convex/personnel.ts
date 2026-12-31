@@ -682,17 +682,16 @@ export const terminate = mutation({
 
     // Create exit interview record + auto-schedule calendar event for the
     // interviewer. The termination is recorded immediately but is reversible
-    // for 7 days via /exit-interviews (per Andy 5/27).
+    // for 7 days via /exit-interviews.
     const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
-    // Always Andy by default (per 5/27 spec); could be made configurable later.
-    const INTERVIEWER_ID = "jd711szqxd2fb870qa5cr92nts7xdxxh" as Id<"users">;
+    const interviewerId = args.userId;
     // Skip the auto-create when the termination came from the bulk sync script
     // (those are administrative cleanups, not real separations).
     const isSyncCleanup = /^Not in.*personnel sync$/i.test(args.terminationReason || "");
 
     // Look for an OPEN (still-actionable) exit interview for this person.
     // Reversed / completed / declined records are from a prior termination
-    // cycle (e.g. rehire-then-terminate-again, per Andy 6/01: Chase Stouffer
+    // cycle (e.g. rehire-then-terminate-again: Chase Stouffer
     // had an old reversed interview, so the new termination didn't surface
     // in the queue). Treat those as absent so a fresh interview gets created.
     const allInterviews = await ctx.db
@@ -713,7 +712,7 @@ export const terminate = mutation({
       const terminator = args.userId ? await ctx.db.get(args.userId) : null;
 
       // Schedule the interview 7 business days out at 10:00 local — gives the
-      // employee a cooling-off window and respects Andy's calendar buffer.
+      // employee a cooling-off window.
       const termDate = new Date(args.terminationDate + "T10:00:00");
       const interviewStart = new Date(termDate);
       let daysAdded = 0;
@@ -724,7 +723,7 @@ export const terminate = mutation({
       }
       const interviewEnd = new Date(interviewStart.getTime() + 30 * 60 * 1000);
 
-      const interviewer = await ctx.db.get(INTERVIEWER_ID);
+      const interviewer = interviewerId ? await ctx.db.get(interviewerId) : null;
       let calendarEventId: Id<"events"> | undefined;
       if (interviewer) {
         // Create as a personal REMINDER on the interviewer's own calendar,
@@ -760,7 +759,7 @@ export const terminate = mutation({
           status: "pending_signoff",
           terminatedByUserId: args.userId,
           terminatedByName: terminator?.name,
-          interviewerUserId: INTERVIEWER_ID,
+          interviewerUserId: interviewerId,
           scheduledAt: interviewStart.getTime(),
           calendarEventId,
           reversibleUntil: now + SEVEN_DAYS_MS,
@@ -790,7 +789,7 @@ export const terminate = mutation({
           status: "pending_signoff",
           terminatedByUserId: args.userId,
           terminatedByName: terminator?.name,
-          interviewerUserId: INTERVIEWER_ID,
+          interviewerUserId: interviewerId,
           scheduledAt: interviewStart.getTime(),
           calendarEventId,
           reversibleUntil: now + SEVEN_DAYS_MS,

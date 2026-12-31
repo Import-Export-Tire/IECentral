@@ -2,8 +2,6 @@
 
 **Date:** 2026-06-23
 **Status:** Approved for planning
-**Owner:** Andy
-
 ## Goal
 
 Expand the top-bar global search so one box finds **everything the user is allowed to

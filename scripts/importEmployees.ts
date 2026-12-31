@@ -10,7 +10,6 @@ const employees = [
   { firstName: "David", lastName: "Allgood", email: "duballgood@gmail.com", department: "R10 - Return Center", hireDate: "2022-07-15" },
   { firstName: "Sean", lastName: "Aukerman", email: "hockeydream3000@gmail.com", department: "WAR - Shipping", hireDate: "2017-02-01" },
   { firstName: "Randy", lastName: "Ball", email: "Tirechucker3@gmail.com", department: "WAR - Shipping", hireDate: "2025-04-29" },
-  { firstName: "William", lastName: "Barrows", email: "andy.barrows@gmail.com", department: "WAR - Inventory", hireDate: "2025-10-30" },
   { firstName: "Phillip", lastName: "Borland", email: "phillipdb826@gmail.com", department: "W08 - Wholesale", hireDate: "2014-10-01" },
   { firstName: "Jonathan", lastName: "Cermeno", email: "Cermenoj663@gmail.com", department: "W08 - Wholesale", hireDate: "2025-12-09" },
   { firstName: "Vincent", lastName: "Closson", email: "vinny.closson17@gmail.com", department: "WAR - Receiving", hireDate: "2025-10-01" },

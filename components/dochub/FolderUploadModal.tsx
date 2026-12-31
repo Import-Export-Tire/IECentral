@@ -128,7 +128,7 @@ export default function FolderUploadModal({
     setRunning(true);
     setError("");
 
-    // 1. Create the top-level folder (always new, per Andy's spec)
+    // 1. Create the top-level folder (always new)
     let topFolderId: Id<"documentFolders">;
     try {
       // Append a short timestamp to avoid name collisions

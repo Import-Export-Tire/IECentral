@@ -53,7 +53,7 @@ export function canSeeDocument(doc: VisDoc, userId: string, groupIds: Set<string
 
 ```js
 // /tmp/docvis.test.mjs — run: npx tsx /tmp/docvis.test.mjs
-import { canSeeDocument } from "/Users/andybarrows/IECentral/lib/docVisibility.ts";
+import { canSeeDocument } from "./lib/docVisibility.ts";
 const g = new Set(["g1"]); const locked = new Set(["fLocked"]);
 const t = (v,m)=>console.log(m, v);
 t(canSeeDocument({uploadedBy:"u1",visibility:"private"}, "u1", g, locked)===true, "owner sees:");
@@ -63,7 +63,7 @@ t(canSeeDocument({uploadedBy:"u2",visibility:"private",sharedWithGroups:["g1"]},
 t(canSeeDocument({uploadedBy:"u2",visibility:"private"}, "u1", g, locked)===false, "private hidden:");
 t(canSeeDocument({uploadedBy:"u1",folderId:"fLocked"}, "u1", g, locked)===false, "locked folder hidden:");
 ```
-Run: `cd /Users/andybarrows/IECentral && npx tsx /tmp/docvis.test.mjs` — every line `true`.
+Run: `cd . && npx tsx /tmp/docvis.test.mjs` — every line `true`.
 
 - [ ] **Step 3: Commit** — `git add lib/docVisibility.ts && git commit -m "feat(search): pure Doc Hub visibility predicate"`
 

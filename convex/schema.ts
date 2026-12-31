@@ -793,7 +793,7 @@ export default defineSchema({
     .index("by_date", ["reviewDate"]),
 
   // Employee performance reviews (90-day + annual). Travis rates 1-5 on paper;
-  // scores entered here compute an average + recommended raise tier; Andy marks
+  // scores entered here compute an average + recommended raise tier; the reviewer marks
   // approved/denied + the approved increase. Questions/tiers in lib/reviewQuestions.ts.
   employeeReviews: defineTable({
     personnelId: v.id("personnel"),
@@ -813,7 +813,7 @@ export default defineSchema({
     recommendedIncrease: v.optional(v.string()),
     generalComments: v.optional(v.string()),
     decision: v.string(),                   // "pending" | "approved" | "denied"
-    approvedIncrease: v.optional(v.string()), // what Andy/Terry approved (free text, e.g. "2.5%")
+    approvedIncrease: v.optional(v.string()), // approved raise (free text, e.g. "2.5%")
     decidedByName: v.optional(v.string()),
     decidedAt: v.optional(v.number()),
     status: v.string(),                     // "generated" | "scored" | "decided"
@@ -908,6 +908,8 @@ export default defineSchema({
     locationId: v.id("locations"),
     status: v.string(), // "available" | "assigned" | "maintenance" | "lost" | "retired"
     assignedTo: v.optional(v.id("personnel")),
+    assignedName: v.optional(v.string()), // Typed checkout name when no personnel row matches
+    assignedHolderId: v.optional(v.id("scannerFloorHolders")),
     assignedAt: v.optional(v.number()),
     lastMaintenanceDate: v.optional(v.string()),
     purchaseDate: v.optional(v.string()),
@@ -1058,6 +1060,18 @@ export default defineSchema({
       }),
     ),
   }).index("by_scanner", ["scannerId"]),
+
+  // Floor checkout names. Warehouse scanners are handed to people who are not
+  // in `personnel` and often never will be. One row per typed name at a site.
+  scannerFloorHolders: defineTable({
+    name: v.string(),
+    normalizedName: v.string(),
+    locationId: v.id("locations"),
+    createdAt: v.number(),
+    createdBy: v.id("users"),
+  })
+    .index("by_location", ["locationId"])
+    .index("by_location_name", ["locationId", "normalizedName"]),
 
   // Pickers (order picking devices/equipment)
   pickers: defineTable({
@@ -2433,7 +2447,7 @@ export default defineSchema({
     scheduledDate: v.optional(v.string()),
     scheduledTime: v.optional(v.string()),
     scheduledAt: v.optional(v.number()),         // ms — set when calendar event is created
-    interviewerUserId: v.optional(v.id("users")),// Andy by default
+    interviewerUserId: v.optional(v.id("users")),
     calendarEventId: v.optional(v.id("events")), // back-reference to auto-created interview event
     conductedBy: v.optional(v.id("users")),
     conductedByName: v.optional(v.string()),
@@ -2581,7 +2595,7 @@ export default defineSchema({
     createdAt: v.number(),
   }).index("by_indeed_job", ["indeedJobId"]),
 
-  // QBWC session storage (needed for serverless environments like AWS Amplify)
+  // QBWC session storage for serverless hosts
   qbwcSessions: defineTable({
     ticket: v.string(), // Unique session ticket
     username: v.string(),
@@ -2639,6 +2653,145 @@ export default defineSchema({
     .index("by_program", ["program"])
     .index("by_uploaded_by", ["uploadedBy"])
     .index("by_s3key_program", ["s3Key", "program"]),
+
+  // ============ IECENTRAL VAULT ============
+  // Keep these when deploying Scanner Fleet. A Convex deploy replaces every
+  // function; dropping these tables from schema is how Vault disappeared before.
+  vaultMfa: defineTable({
+    userId: v.id("users"),
+    secret: v.string(),
+    enrolledAt: v.number(),
+    lastTotpStep: v.optional(v.number()),
+    unlockedUntil: v.optional(v.number()),
+    failedAttempts: v.optional(v.number()),
+  }).index("by_user", ["userId"]),
+
+  vaultLogins: defineTable({
+    createdBy: v.id("users"),
+    title: v.string(),
+    username: v.string(),
+    url: v.string(),
+    password: v.string(),
+    notes: v.string(),
+    ownerNotes: v.string(),
+    kind: v.optional(v.string()),
+    site: v.optional(v.string()),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+  })
+    .index("by_owner", ["createdBy"])
+    .index("by_kind", ["kind"])
+    .index("by_kind_site", ["kind", "site"]),
+
+  vaultShares: defineTable({
+    loginId: v.id("vaultLogins"),
+    userId: v.id("users"),
+    access: v.union(v.literal("read"), v.literal("write")),
+    grantedBy: v.id("users"),
+    createdAt: v.number(),
+  })
+    .index("by_login", ["loginId"])
+    .index("by_user", ["userId"])
+    .index("by_login_user", ["loginId", "userId"]),
+
+  vaultHistory: defineTable({
+    loginId: v.id("vaultLogins"),
+    loginTitle: v.string(),
+    actorId: v.id("users"),
+    actorName: v.string(),
+    action: v.string(),
+    summary: v.string(),
+    createdAt: v.number(),
+  }).index("by_login", ["loginId"]),
+
+  vaultCatalogState: defineTable({
+    key: v.string(),
+    seeded: v.boolean(),
+    deskCounts: v.optional(v.record(v.string(), v.number())),
+    updatedAt: v.number(),
+  }).index("by_key", ["key"]),
+
+  vaultCatalogSections: defineTable({
+    title: v.string(),
+    hint: v.string(),
+    order: v.number(),
+    seedKey: v.optional(v.string()),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+  }).index("by_order", ["order"]),
+
+  vaultCatalogItems: defineTable({
+    sectionId: v.id("vaultCatalogSections"),
+    kind: v.string(),
+    label: v.string(),
+    url: v.string(),
+    placement: v.union(v.literal("card"), v.literal("repeatable"), v.literal("site")),
+    sites: v.optional(v.array(v.string())),
+    order: v.number(),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+  })
+    .index("by_section", ["sectionId"])
+    .index("by_kind", ["kind"]),
+
+  vaultCatalogGrants: defineTable({
+    sectionKey: v.string(),
+    userId: v.id("users"),
+    site: v.optional(v.string()),
+    grantedBy: v.id("users"),
+    createdAt: v.number(),
+  })
+    .index("by_section", ["sectionKey"])
+    .index("by_user", ["userId"])
+    .index("by_section_user", ["sectionKey", "userId"])
+    .index("by_section_site", ["sectionKey", "site"]),
+
+  vaultSessions: defineTable({
+    userId: v.id("users"),
+    tokenHash: v.string(),
+    expiresAt: v.number(),
+    createdAt: v.number(),
+  })
+    .index("by_user", ["userId"])
+    .index("by_tokenHash", ["tokenHash"]),
+
+  vaultAudit: defineTable({
+    actorId: v.id("users"),
+    actorName: v.string(),
+    action: v.string(),
+    loginId: v.optional(v.id("vaultLogins")),
+    loginTitle: v.optional(v.string()),
+    targetUserId: v.optional(v.id("users")),
+    targetName: v.optional(v.string()),
+    summary: v.string(),
+    createdAt: v.number(),
+  })
+    .index("by_createdAt", ["createdAt"])
+    .index("by_login", ["loginId"]),
+
+  vaultCatalogLog: defineTable({
+    action: v.union(v.literal("added"), v.literal("removed")),
+    actorId: v.id("users"),
+    actorName: v.string(),
+    sectionKey: v.string(),
+    sectionTitle: v.string(),
+    title: v.string(),
+    username: v.string(),
+    url: v.string(),
+    kind: v.optional(v.string()),
+    site: v.optional(v.string()),
+    loginId: v.optional(v.string()),
+    createdAt: v.number(),
+  }).index("by_created", ["createdAt"]),
+
+  vaultFavorites: defineTable({
+    userId: v.id("users"),
+    loginId: v.id("vaultLogins"),
+    createdAt: v.number(),
+  })
+    .index("by_user", ["userId"])
+    .index("by_user_login", ["userId", "loginId"])
+    .index("by_login", ["loginId"]),
 
   // ============ DEVELOPMENT CREDENTIALS ============
   // Secure storage for API keys, deploy keys, and other credentials (Development team only)
@@ -3814,4 +3967,16 @@ export default defineSchema({
     .index("by_status", ["status"])
     .index("by_created", ["createdAt"])
     .index("by_location", ["locationId"]),
+
+  // Scanner Fleet usage hotfix — button clicks + IECentral logins, named.
+  scannerFleetUsage: defineTable({
+    action: v.string(),
+    userId: v.id("users"),
+    userName: v.string(),
+    userEmail: v.optional(v.string()),
+    createdAt: v.number(),
+  })
+    .index("by_action", ["action"])
+    .index("by_user", ["userId"])
+    .index("by_created", ["createdAt"]),
 });

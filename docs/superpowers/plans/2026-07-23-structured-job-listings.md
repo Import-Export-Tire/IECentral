@@ -40,7 +40,7 @@ The one piece with real branching logic. Pure functions, unit-tested first.
 
 Run:
 ```bash
-cd /Users/andybarrows/IECentral && npm install -D vitest
+cd . && npm install -D vitest
 ```
 Expected: `vitest` added to devDependencies, exit 0.
 
@@ -131,7 +131,7 @@ describe("parseLegacyDescription", () => {
 
 Run:
 ```bash
-cd /Users/andybarrows/IECentral && npm test
+cd . && npm test
 ```
 Expected: FAIL — cannot resolve `./jobListingFormat` (module does not exist yet).
 
@@ -219,14 +219,14 @@ export function parseLegacyDescription(description: string): StructuredListing {
 
 Run:
 ```bash
-cd /Users/andybarrows/IECentral && npm test
+cd . && npm test
 ```
 Expected: PASS — all 7 tests green.
 
 - [ ] **Step 6: Commit**
 
 ```bash
-cd /Users/andybarrows/IECentral
+cd .
 git add app/jobs/jobListingFormat.ts app/jobs/jobListingFormat.test.ts vitest.config.ts package.json package-lock.json
 git commit -m "feat(jobs): add structured listing compose/parse module with tests
 
@@ -278,7 +278,7 @@ In `IECentral/convex/jobs.ts`, in `update`'s `args` object, after `description: 
 
 Run:
 ```bash
-cd /Users/andybarrows/IECentral && npx convex codegen && npx tsc --noEmit
+cd . && npx convex codegen && npx tsc --noEmit
 ```
 Expected: codegen succeeds; `tsc` exits 0 (the new fields now exist on the generated `api` types).
 
@@ -287,7 +287,7 @@ Expected: codegen succeeds; `tsc` exits 0 (the new fields now exist on the gener
 - [ ] **Step 5: Commit**
 
 ```bash
-cd /Users/andybarrows/IECentral
+cd .
 git add convex/schema.ts convex/jobs.ts convex/_generated
 git commit -m "feat(jobs): add structured fields to schema and create/update mutations
 
@@ -506,14 +506,14 @@ Replace the entire description `<div>` block (lines 793-804) with:
 
 Run:
 ```bash
-cd /Users/andybarrows/IECentral && npx tsc --noEmit
+cd . && npx tsc --noEmit
 ```
 Expected: exit 0, no errors. (If `create`/`update` generated types are stale from Task 2, run `npx convex codegen` first.)
 
 - [ ] **Step 10: Commit**
 
 ```bash
-cd /Users/andybarrows/IECentral
+cd .
 git add app/jobs/page.tsx
 git commit -m "feat(jobs): structured admin form with add-row bullet editors + legacy parse-on-edit
 
@@ -591,14 +591,14 @@ with:
 
 Run:
 ```bash
-cd /Users/andybarrows/ietireWebsite && npx tsc --noEmit
+cd ../ietireWebsite && npx tsc --noEmit
 ```
 Expected: exit 0.
 
 - [ ] **Step 3: Commit**
 
 ```bash
-cd /Users/andybarrows/ietireWebsite
+cd ../ietireWebsite
 git commit -am "feat(careers): render structured job sections with legacy fallback
 
 Co-Authored-By: Claude Opus 4.8 (1M context) <noreply@anthropic.com>"
@@ -613,8 +613,8 @@ Co-Authored-By: Claude Opus 4.8 (1M context) <noreply@anthropic.com>"
 - [ ] **Step 1: Run the format unit tests + typecheck both repos**
 
 ```bash
-cd /Users/andybarrows/IECentral && npm test && npx tsc --noEmit
-cd /Users/andybarrows/ietireWebsite && npx tsc --noEmit
+cd . && npm test && npx tsc --noEmit
+cd ../ietireWebsite && npx tsc --noEmit
 ```
 Expected: tests green, both `tsc` exit 0.
 

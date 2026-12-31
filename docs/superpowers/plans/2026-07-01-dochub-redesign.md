@@ -92,7 +92,7 @@ In the `value={{ ... }}` object, on the line that currently reads `showGroupsMod
 
 - [ ] **Step 6: Verify typecheck + build**
 
-Run: `cd /Users/andybarrows/IECentral && npx tsc --noEmit`
+Run: `cd . && npx tsc --noEmit`
 Expected: no errors.
 Run: `npm run build`
 Expected: build completes ("Compiled successfully" / route list printed). No behavior change yet (fields added but unused).
@@ -100,7 +100,7 @@ Expected: build completes ("Compiled successfully" / route list printed). No beh
 - [ ] **Step 7: Commit**
 
 ```bash
-cd /Users/andybarrows/IECentral
+cd .
 git add components/dochub/DocHubContext.tsx components/dochub/types.ts
 git commit -m "feat(dochub): add rail selection, manage-drawer, recent-docs view state
 
@@ -211,7 +211,7 @@ export { default as DocHubRail } from "./DocHubRail";
 
 - [ ] **Step 3: Verify typecheck + build**
 
-Run: `cd /Users/andybarrows/IECentral && npx tsc --noEmit`
+Run: `cd . && npx tsc --noEmit`
 Expected: no errors (the component is not yet rendered, but it compiles).
 Run: `npm run build`
 Expected: build completes.
@@ -219,7 +219,7 @@ Expected: build completes.
 - [ ] **Step 4: Commit**
 
 ```bash
-cd /Users/andybarrows/IECentral
+cd .
 git add components/dochub/DocHubRail.tsx components/dochub/index.ts
 git commit -m "feat(dochub): plain-language left rail (My Documents/Shared/Company/Recent + Manage)
 
@@ -396,7 +396,7 @@ export { default as ManageDrawer } from "./ManageDrawer";
 
 - [ ] **Step 3: Verify typecheck + build**
 
-Run: `cd /Users/andybarrows/IECentral && npx tsc --noEmit`
+Run: `cd . && npx tsc --noEmit`
 Expected: no errors.
 Run: `npm run build`
 Expected: build completes.
@@ -404,7 +404,7 @@ Expected: build completes.
 - [ ] **Step 4: Commit**
 
 ```bash
-cd /Users/andybarrows/IECentral
+cd .
 git add components/dochub/ManageDrawer.tsx components/dochub/index.ts
 git commit -m "feat(dochub): admins-only Manage drawer (storage, attention, view, categories, groups, archived)
 
@@ -720,7 +720,7 @@ export default function FileBrowser() {
 
 - [ ] **Step 2: Verify typecheck + build**
 
-Run: `cd /Users/andybarrows/IECentral && npx tsc --noEmit`
+Run: `cd . && npx tsc --noEmit`
 Expected: no errors. (Note: `FolderUploadModal`, `CATEGORIES`, `setViewMode`, `setSelectedCategory`, `isAdmin`, `archivedDocuments` are intentionally no longer used here — they moved to the Manage drawer. Confirm no "unused import" type errors; TS does not error on unused imports by default, but remove any import that becomes unused to keep the file clean — this rewrite already drops them.)
 Run: `npm run build`
 Expected: build completes. FileBrowser still renders alongside the OLD `DocHubSidebar` (page not yet updated) — the top bar + rail-driven content appears; the old tier sidebar is still to its left until Task 7. That's expected mid-plan.
@@ -728,7 +728,7 @@ Expected: build completes. FileBrowser still renders alongside the OLD `DocHubSi
 - [ ] **Step 3: Commit**
 
 ```bash
-cd /Users/andybarrows/IECentral
+cd .
 git add components/dochub/FileBrowser.tsx
 git commit -m "feat(dochub): simplify FileBrowser — clean top bar, rail-driven content, friendly empty states
 
@@ -822,7 +822,7 @@ export { default as MobileNav } from "./MobileNav";
 
 - [ ] **Step 3: Verify typecheck + build**
 
-Run: `cd /Users/andybarrows/IECentral && npx tsc --noEmit`
+Run: `cd . && npx tsc --noEmit`
 Expected: no errors.
 Run: `npm run build`
 Expected: build completes.
@@ -830,7 +830,7 @@ Expected: build completes.
 - [ ] **Step 4: Commit**
 
 ```bash
-cd /Users/andybarrows/IECentral
+cd .
 git add components/dochub/MobileNav.tsx components/dochub/index.ts
 git commit -m "feat(dochub): mobile section selector + floating upload FAB
 
@@ -929,7 +929,7 @@ Replace with:
 
 - [ ] **Step 6: Verify typecheck + build**
 
-Run: `cd /Users/andybarrows/IECentral && npx tsc --noEmit`
+Run: `cd . && npx tsc --noEmit`
 Expected: no errors.
 Run: `npm run build`
 Expected: build completes.
@@ -937,7 +937,7 @@ Expected: build completes.
 - [ ] **Step 7: Commit**
 
 ```bash
-cd /Users/andybarrows/IECentral
+cd .
 git add components/dochub/ShareAccessModal.tsx
 git commit -m "feat(dochub): plain-language sharing — 'Who can see this?' (Only me / Specific people / Everyone)
 
@@ -1008,25 +1008,25 @@ In `components/dochub/index.ts`, delete the line that exports `DocHubSidebar` (e
 Then delete the file:
 
 ```bash
-cd /Users/andybarrows/IECentral
+cd .
 git rm components/dochub/DocHubSidebar.tsx
 ```
 
 - [ ] **Step 3: Confirm no remaining references to the old sidebar**
 
-Run: `cd /Users/andybarrows/IECentral && grep -rn "DocHubSidebar" --include="*.ts" --include="*.tsx" .`
+Run: `cd . && grep -rn "DocHubSidebar" --include="*.ts" --include="*.tsx" .`
 Expected: no matches. If any remain, remove them.
 
 - [ ] **Step 4: Verify typecheck + build**
 
-Run: `cd /Users/andybarrows/IECentral && npx tsc --noEmit`
+Run: `cd . && npx tsc --noEmit`
 Expected: no errors.
 Run: `npm run build`
 Expected: build completes.
 
 - [ ] **Step 5: Manual verification (desktop)**
 
-Run: `cd /Users/andybarrows/IECentral && npm run dev` and open `http://localhost:3000/documents`.
+Run: `cd . && npm run dev` and open `http://localhost:3000/documents`.
 Verify:
 - Left rail shows **My Documents / Shared with me / Company / Recent**; no Public/Internal/Confidential/HIPAA sections anywhere.
 - Clicking each rail item swaps the content set; opening a folder shows a breadcrumb; the rail selection persists.
@@ -1045,7 +1045,7 @@ In the browser devtools device toolbar, test at 375px, 390px, and 768px:
 - [ ] **Step 7: Commit**
 
 ```bash
-cd /Users/andybarrows/IECentral
+cd .
 git add app/documents/page.tsx components/dochub/index.ts
 git commit -m "feat(dochub): wire new rail + mobile nav + manage drawer; retire tier sidebar
 
@@ -1211,7 +1211,7 @@ and
 
 - [ ] **Step 5: Verify typecheck + build**
 
-Run: `cd /Users/andybarrows/IECentral && npx tsc --noEmit`
+Run: `cd . && npx tsc --noEmit`
 Expected: no errors. (If `requireManagePersonnel`/`requireMinTier` were already imported, don't duplicate the import.)
 Run: `npm run build`
 Expected: build completes.
@@ -1219,7 +1219,7 @@ Expected: build completes.
 - [ ] **Step 6: Commit**
 
 ```bash
-cd /Users/andybarrows/IECentral
+cd .
 git add convex/documents.ts convex/documentFolders.ts components/dochub/DocHubContext.tsx
 git commit -m "fix(dochub/security): guard archived/expiring/storage/user-directory reads; stop leaking folder passwordHash
 
@@ -1334,7 +1334,7 @@ In `handleDownload`, the call `await getFileDownloadUrl({ documentId: doc._id })
 
 - [ ] **Step 5: Verify typecheck + build**
 
-Run: `cd /Users/andybarrows/IECentral && npx tsc --noEmit`
+Run: `cd . && npx tsc --noEmit`
 Expected: no errors.
 Run: `npm run build`
 Expected: build completes.
@@ -1342,7 +1342,7 @@ Expected: build completes.
 - [ ] **Step 6: Commit**
 
 ```bash
-cd /Users/andybarrows/IECentral
+cd .
 git add convex/documents.ts components/dochub/DocHubContext.tsx
 git commit -m "fix(dochub/security): access-check getFileDownloadUrl (owner/visibility/share/group/folder)
 
@@ -1407,7 +1407,7 @@ Append a dated section to `docs/iecentral/SECURITY-FINDINGS.md` (create the file
 
 - [ ] **Step 6: Verify typecheck + build**
 
-Run: `cd /Users/andybarrows/IECentral && npx tsc --noEmit`
+Run: `cd . && npx tsc --noEmit`
 Expected: no errors.
 Run: `npm run build`
 Expected: build completes.
@@ -1415,7 +1415,7 @@ Expected: build completes.
 - [ ] **Step 7: Commit**
 
 ```bash
-cd /Users/andybarrows/IECentral
+cd .
 git add app/documents/page.tsx lib/permissions.ts components/Sidebar.tsx docs/iecentral/SECURITY-FINDINGS.md
 git commit -m "feat(dochub): route guard + unify menu.docHub key; log deferred backend auth gaps
 

@@ -503,7 +503,7 @@ Co-Authored-By: Claude Opus 4.8 (1M context) <noreply@anthropic.com>"
 - [ ] **Step 1: Start the dev server**
 
 Run: `npm run dev`
-Open the app and log in as a super admin (e.g. Andy).
+Open the app and log in as a super admin.
 
 - [ ] **Step 2: Verify the entry point gating**
 

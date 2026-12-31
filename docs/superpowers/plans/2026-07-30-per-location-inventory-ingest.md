@@ -1410,7 +1410,7 @@ git commit -m "chore(oeival): reserved concurrency, tag-based archive expiry, in
 
 ### Task 7: Verify against the live server
 
-Nothing here is provable by unit tests: this is where "as long as it works" gets settled. Requires Andy's SSO credentials (the `ietires` profile is denied on Secrets Manager and CloudWatch), and `sam deploy` needs them too — the static `ie-pricing-deploy` profile gets AccessDenied on CloudFormation.
+Nothing here is provable by unit tests: this is where "as long as it works" gets settled. Requires SSO credentials (the `ietires` profile is denied on Secrets Manager and CloudWatch), and `sam deploy` needs them too — the static `ie-pricing-deploy` profile gets AccessDenied on CloudFormation.
 
 **Files:**
 - Create: `aws/dunlop-reporter/tests/e2e_location_arrival.py`

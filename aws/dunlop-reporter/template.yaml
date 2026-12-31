@@ -9,7 +9,7 @@ Parameters:
     AllowedValues: [dev, prod]
   AlertEmail:
     Type: String
-    Default: andy@ietires.com
+    Default: techsupport@ietires.com
     Description: Email for CloudWatch alarm notifications
 
 Globals:

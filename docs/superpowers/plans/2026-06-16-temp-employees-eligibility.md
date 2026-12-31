@@ -103,7 +103,7 @@ In `convex/schema.ts`, find the `personnel: defineTable({ ... })` block. After t
 
 - [ ] **Step 3: Typecheck**
 
-Run: `cd /Users/andybarrows/IECentral && npx tsc --noEmit`
+Run: `cd . && npx tsc --noEmit`
 Expected: exit 0, no errors.
 
 - [ ] **Step 4: Commit**
@@ -233,7 +233,7 @@ export const convertTempToHire = mutation({
 
 - [ ] **Step 5: Typecheck**
 
-Run: `cd /Users/andybarrows/IECentral && npx tsc --noEmit`
+Run: `cd . && npx tsc --noEmit`
 Expected: exit 0.
 
 - [ ] **Step 6: Commit**
@@ -298,7 +298,7 @@ itself still lists temps — only the stat cards exclude them. Task 7 adds the b
 
 - [ ] **Step 6: Typecheck**
 
-Run: `cd /Users/andybarrows/IECentral && npx tsc --noEmit`
+Run: `cd . && npx tsc --noEmit`
 Expected: exit 0.
 
 - [ ] **Step 7: Commit**
@@ -411,7 +411,7 @@ temp, but harmless otherwise — send them when `employeeType === "temp"`, else 
 
 - [ ] **Step 5: Typecheck**
 
-Run: `cd /Users/andybarrows/IECentral && npx tsc --noEmit`
+Run: `cd . && npx tsc --noEmit`
 Expected: exit 0.
 
 - [ ] **Step 6: Commit**
@@ -467,7 +467,7 @@ Adapt variable names to the file's actual hire-form state (read the file first).
 
 - [ ] **Step 4: Typecheck**
 
-Run: `cd /Users/andybarrows/IECentral && npx tsc --noEmit`
+Run: `cd . && npx tsc --noEmit`
 Expected: exit 0.
 
 - [ ] **Step 5: Commit**
@@ -600,7 +600,7 @@ same temp fields block (Task 4 Step 3) inside the edit modal, and include the fo
 
 - [ ] **Step 6: Typecheck**
 
-Run: `cd /Users/andybarrows/IECentral && npx tsc --noEmit`
+Run: `cd . && npx tsc --noEmit`
 Expected: exit 0.
 
 - [ ] **Step 7: Commit**
@@ -651,7 +651,7 @@ filters:
 
 - [ ] **Step 4: Typecheck**
 
-Run: `cd /Users/andybarrows/IECentral && npx tsc --noEmit`
+Run: `cd . && npx tsc --noEmit`
 Expected: exit 0.
 
 - [ ] **Step 5: Commit**
@@ -923,7 +923,7 @@ export default function TempConversionPage() {
 
 - [ ] **Step 3: Typecheck**
 
-Run: `cd /Users/andybarrows/IECentral && npx tsc --noEmit`
+Run: `cd . && npx tsc --noEmit`
 Expected: exit 0.
 
 - [ ] **Step 4: Commit**
@@ -943,7 +943,7 @@ Co-Authored-By: Claude Opus 4.8 (1M context) <noreply@anthropic.com>"
 
 - [ ] **Step 1: Production build sanity**
 
-Run: `cd /Users/andybarrows/IECentral && npx next build 2>&1 | tail -15`
+Run: `cd . && npx next build 2>&1 | tail -15`
 Expected: build completes, no errors. (Confirms all pages compile.)
 
 - [ ] **Step 2: Add a temp (days basis)**

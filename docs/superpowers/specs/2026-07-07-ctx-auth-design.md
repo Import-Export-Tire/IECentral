@@ -2,8 +2,6 @@
 
 **Date:** 2026-07-07
 **Status:** Design (Phase 0), approved to spec
-**Author:** Andy + Claude
-
 ## Problem
 
 Every Convex function trusts a client-supplied identity. Login validates a

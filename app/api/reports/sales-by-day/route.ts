@@ -122,7 +122,7 @@ export async function GET(request: NextRequest) {
     const granularity = ((searchParams.get("granularity") || "day").toLowerCase()) as "day" | "week" | "month";
     const includeVendorReturns = searchParams.get("includeVendorReturns") === "true";
     // Default true: bare R20 / INV-* / 99-* Sld rows are real store sales
-    // (per Andy 5/27). Pass ?includeInternalAccounts=false to revert.
+    // (since 5/27). Pass ?includeInternalAccounts=false to revert.
     const includeInternalAccounts = (searchParams.get("includeInternalAccounts") ?? "true") !== "false";
     // Debug knob: ?skipDedup=true bypasses the overlap-dedup logic. Useful
     // for verifying whether duplicate-overlapping daily uploads were
@@ -233,7 +233,7 @@ export async function GET(request: NextRequest) {
     const locTotalsDollars = new Map<string, number>();
     // RETURNS are tracked completely separately from sold. ReS from real
     // external customers (not IET house) contributes here, never to the
-    // main sold metric. Andy's call: "the number has to be 417" (gross
+    // main sold metric. Gross sold has to match the vendor total (gross
     // Sld), but "returns are good too, we need to know about returns."
     const returnsTireMap = new Map<string, number>();
     const returnsDollarMap = new Map<string, number>();

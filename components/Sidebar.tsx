@@ -249,7 +249,6 @@ export default function Sidebar() {
   };
 
   const handleNavClick = () => {
-    // Close sidebar on mobile when nav item is clicked
     close();
   };
 

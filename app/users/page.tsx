@@ -53,13 +53,9 @@ function UsersContent() {
   const [showEditModal, setShowEditModal] = useState(false);
   const [showResetModal, setShowResetModal] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
-  const [showContactAndyModal, setShowContactAndyModal] = useState(false);
   const [selectedUser, setSelectedUser] = useState<User | null>(null);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
-
-  // Check if current user is Terry Myers (restricted from adding users initially)
-  const isTerryMyers = currentUser?.email?.toLowerCase() === "terry@ietires.com";
 
   // Form state for new user
   const [newUser, setNewUser] = useState({
@@ -271,7 +267,7 @@ function UsersContent() {
       isActive: editForm.isActive,
       requiresDailyLog: editForm.requiresDailyLog,
       reportsTo: editForm.reportsTo,
-      managedLocationIds: (editForm.role === "warehouse_manager" || editForm.role === "retail_store_manager") ? editForm.managedLocationIds : undefined,
+      managedLocationIds: (editForm.role === "warehouse_manager" || editForm.role === "retail_store_manager" || getEffectivePermission("equipment.scannerFleet").value) ? editForm.managedLocationIds : undefined,
       managedDepartments: editForm.role === "department_manager" ? editForm.managedDepartments : undefined,
       isFinalTimeApprover: editForm.isFinalTimeApprover,
       isPayrollProcessor: editForm.isPayrollProcessor,
@@ -483,13 +479,7 @@ function UsersContent() {
               </p>
             </div>
             <button
-              onClick={() => {
-                if (isTerryMyers) {
-                  setShowContactAndyModal(true);
-                } else {
-                  setShowAddModal(true);
-                }
-              }}
+              onClick={() => setShowAddModal(true)}
               className="px-4 py-2 bg-[#007AFF] hover:bg-[#0063CC] text-white rounded-full font-medium text-sm transition-colors flex items-center gap-1.5 whitespace-nowrap flex-shrink-0 shadow-sm"
             >
               <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={2.5} viewBox="0 0 24 24">
@@ -1017,7 +1007,7 @@ function UsersContent() {
                       </select>
                     </div>
 
-                    {(editForm.role === "warehouse_manager" || editForm.role === "retail_store_manager") && (
+                    {(editForm.role === "warehouse_manager" || editForm.role === "retail_store_manager" || getEffectivePermission("equipment.scannerFleet").value) && (
                       <div>
                         <label className="block text-xs font-medium theme-text-secondary mb-1">Assigned locations</label>
                         <div className="max-h-32 overflow-y-auto theme-bg-card rounded-lg p-2 border theme-border-primary space-y-1">
@@ -1034,7 +1024,18 @@ function UsersContent() {
                           ))}
                         </div>
                         {editForm.managedLocationIds.length === 0 && (
-                          <p className="text-amber-600 text-[11px] mt-1">No locations selected — shift planning will be empty.</p>
+                          <>
+                            {(editForm.role === "warehouse_manager" || editForm.role === "retail_store_manager") && (
+                              <p className="text-amber-600 text-[11px] mt-1">
+                                No locations selected — shift planning will be empty.
+                              </p>
+                            )}
+                            {getEffectivePermission("equipment.scannerFleet").value && (
+                              <p className="text-amber-600 text-[11px] mt-1">
+                                No locations selected — they can change scanners at every warehouse. Check one to limit them and open that warehouse first.
+                              </p>
+                            )}
+                          </>
                         )}
                       </div>
                     )}
@@ -1367,28 +1368,6 @@ function UsersContent() {
         </div>
       )}
 
-      {/* Contact Andy Modal (for Terry Myers) */}
-      {showContactAndyModal && (
-        <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="theme-bg-card rounded-2xl shadow-2xl w-full max-w-md p-6 text-center">
-            <div className="w-14 h-14 mx-auto mb-4 rounded-full bg-[#007AFF]/15 flex items-center justify-center">
-              <svg className="w-7 h-7 text-[#007AFF]" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-              </svg>
-            </div>
-            <h2 className="text-lg font-semibold theme-text-primary mb-2 tracking-tight">Need Help Adding Users?</h2>
-            <p className="theme-text-secondary text-sm mb-5">
-              Please see Andy for help with adding new users for the first time. He&apos;ll walk you through the process.
-            </p>
-            <button
-              onClick={() => setShowContactAndyModal(false)}
-              className="px-6 py-2 bg-[#007AFF] hover:bg-[#0063CC] text-white rounded-full font-medium text-sm transition-colors shadow-sm"
-            >
-              Got It
-            </button>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

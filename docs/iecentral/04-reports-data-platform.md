@@ -424,7 +424,7 @@ EventBridge `MonthlyTriggerRule` in SAM is **DISABLED**.
   `transform_and_upload` for SFTP.
 - **API Gateway** `dunlop-reporter-api`, stage `prod`, CORS `*` → the
   `jzdhz2de88…` URL.
-- SNS alarm topic emails `andy@ietires.com` on transform errors.
+- SNS alarm topic emails `techsupport@ietires.com` on transform errors.
 
 | Lambda | Handler | API path |
 |---|---|---|
